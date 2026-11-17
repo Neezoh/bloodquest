@@ -10,12 +10,12 @@
 /.github/workflows/mascot-lock.yml    @Neezoh
 /docs/ui-ownership.md                 @Neezoh
 
-# UI areas: add each owner's GitHub username after their name (usernames not collected yet).
-# /src/app/page.tsx                    @wan-username      (Home)
-# /src/app/events/                     @rach-username     (Quest)
-# /src/app/badges/                     @nufah-username    (Badges)
-# /src/app/profile/                    @grace-username    (Hero)
-# /src/app/dashboard/events/new/       @wan-username      (Event creation)
-# /src/app/dashboard/attendance/       @nufah-username    (Registration vs attendance)
-# /src/app/dashboard/reminders/        @grace-username    (Reminders)
-# /src/app/dashboard/campaigns/        @rach-username     (Campaign summary)
+# UI areas: each owner reviews changes to their own screens.
+/src/app/page.tsx                    @wanlyhh          # Home (Wan)
+/src/app/events/                     @rachelivaa-cpu   # Quest (Rach)
+/src/app/badges/                     @nufahmazlan      # Badges (Nufah)
+/src/app/profile/                    @GraceH-xce       # Hero (Grace)
+/src/app/dashboard/events/new/       @wanlyhh          # Event creation (Wan)
+/src/app/dashboard/attendance/       @nufahmazlan      # Registration vs attendance (Nufah)
+/src/app/dashboard/reminders/        @GraceH-xce       # Reminders (Grace)
+/src/app/dashboard/campaigns/        @rachelivaa-cpu   # Campaign summary (Rach)
