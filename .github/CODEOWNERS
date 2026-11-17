@@ -1,0 +1,21 @@
+# Code owners must approve any pull request that touches these paths
+# (enforced once "Require review from Code Owners" is switched on for main).
+
+# Locked: Doc's design and the files that protect it. Owner only.
+# (Movements and face expressions are open: TabMascot.tsx, mascot.css, mascot-extras.ts.)
+/src/components/Mascot.tsx            @Neezoh
+/mascot.lock                          @Neezoh
+/scripts/mascot-lock.mjs              @Neezoh
+/.github/CODEOWNERS                   @Neezoh
+/.github/workflows/mascot-lock.yml    @Neezoh
+/docs/ui-ownership.md                 @Neezoh
+
+# UI areas: add each owner's GitHub username after their name (usernames not collected yet).
+# /src/app/page.tsx                    @wan-username      (Home)
+# /src/app/events/                     @rach-username     (Quest)
+# /src/app/badges/                     @nufah-username    (Badges)
+# /src/app/profile/                    @grace-username    (Hero)
+# /src/app/dashboard/events/new/       @wan-username      (Event creation)
+# /src/app/dashboard/attendance/       @nufah-username    (Registration vs attendance)
+# /src/app/dashboard/reminders/        @grace-username    (Reminders)
+# /src/app/dashboard/campaigns/        @rach-username     (Campaign summary)

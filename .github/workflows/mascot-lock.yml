@@ -1,0 +1,25 @@
+name: Mascot lock
+
+on:
+  pull_request:
+
+jobs:
+  mascot-lock:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Locked files must match mascot.lock
+        run: node scripts/mascot-lock.mjs check
+      - name: Only the owner may edit locked files
+        if: github.actor != 'Neezoh'
+        run: |
+          changed=$(git diff --name-only "origin/${{ github.base_ref }}...HEAD")
+          if echo "$changed" | grep -E '^(src/components/Mascot\.tsx|mascot\.lock|scripts/mascot-lock\.mjs|\.github/CODEOWNERS|\.github/workflows/mascot-lock\.yml)$'; then
+            echo "::error::Doc's design is locked. Only the project owner may change these files. Movements and face expressions go in mascot-extras.ts or TabMascot.tsx."
+            exit 1
+          fi

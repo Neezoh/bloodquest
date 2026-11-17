@@ -1,0 +1,23 @@
+/* Mascot motion styles. OPEN: add new movements here. Doc's design itself is locked in Mascot.tsx. */
+
+/* Mascot motion: short hops while travelling, one big jump on arrival */
+@keyframes mascot-hop {
+  0%, 100% { transform: translateY(0); }
+  25%, 75% { transform: translateY(-8px); }
+  50% { transform: translateY(-2px); }
+}
+@keyframes mascot-jump {
+  0% { transform: translateY(0); }
+  30% { transform: translateY(-18px); }
+  55% { transform: translateY(0); }
+  70% { transform: translateY(-6px); }
+  100% { transform: translateY(0); }
+}
+.mascot-hop { animation: mascot-hop 640ms steps(4, end) 1; }
+.mascot-jump { animation: mascot-jump 700ms steps(6, end) 1; }
+@media (prefers-reduced-motion: reduce) {
+  .mascot-hop, .mascot-jump { animation: none; }
+}
+
+/* Pixel-perfect rendering for the mascot sprite */
+.mascot-crisp { shape-rendering: crispEdges; image-rendering: pixelated; }
