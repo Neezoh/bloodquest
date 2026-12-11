@@ -73,11 +73,14 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const exact = (href: string) => href === "/" || href === "/dashboard";
   const active = (href: string) => (exact(href) ? pathname === href : pathname.startsWith(href));
   const activeTab = Math.max(0, menu.findIndex((t) => active(t.href)));
+  // The sign-in page has no menus: the bottom tab bar and side menu only show once you are past it.
+  const onLogin = pathname === "/login";
 
   return (
     // Organisers get a cooler page background than the donors' pink pixel pattern.
     <div className={`min-h-screen lg:flex ${isOrganiser ? "bg-slate-100" : ""}`}>
       {/* Laptop: side menu */}
+      {!onLogin && (
       <aside className="hidden border-r-4 border-ink bg-white lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-72 lg:flex-col lg:gap-3 lg:p-5">
         <div className="flex items-center justify-between gap-2">
           <Brand size={36} href={home} compact />
@@ -112,10 +115,11 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         ))}
         <p className="mt-auto text-sm text-muted">One Life, One Quest</p>
       </aside>
+      )}
 
       <div className="flex-1">
         {/* Phone: top brand bar */}
-        <header className="flex items-center justify-between gap-2 border-b-4 border-ink bg-white px-4 py-3 lg:hidden">
+        <header className={`flex items-center justify-between gap-2 border-b-4 border-ink bg-white px-4 py-3 ${onLogin ? "" : "lg:hidden"}`}>
           <Brand size={28} href={home} />
           {isOrganiser && (
             <div className="hidden min-[560px]:block">
@@ -133,10 +137,11 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
             <OrganiserBadge variant="strip" />
           </div>
         )}
-        <main className="mx-auto max-w-5xl p-4 pb-32 md:p-8 lg:pb-8">{children}</main>
+        <main className={`mx-auto max-w-5xl p-4 ${onLogin ? "pb-8" : "pb-32"} md:p-8 lg:pb-8`}>{children}</main>
       </div>
 
       {/* Phone: bottom tab bar */}
+      {!onLogin && (
       <nav className={`fixed inset-x-0 bottom-0 z-10 grid ${isOrganiser ? "grid-cols-5" : "grid-cols-4"} border-t-4 border-ink bg-white lg:hidden`}>
         <TabMascot index={activeTab} count={menu.length} />
         {menu.map((t) => (
@@ -153,6 +158,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           </Link>
         ))}
       </nav>
+      )}
     </div>
   );
 }

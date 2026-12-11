@@ -79,7 +79,10 @@ export default function LoginPage() {
           ))}
         </ul>
         <p className="mt-3 text-sm">
-          Password for all: <span className="px-h text-[0.6rem]">{TEST_PASSWORD}</span>
+          Password for all (capital Q and T, as shown):{" "}
+          <span className="px-h select-all text-[0.6rem]" style={{ textTransform: "none" }}>
+            {TEST_PASSWORD}
+          </span>
         </p>
       </section>
       {!configured && (
