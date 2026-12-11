@@ -39,7 +39,8 @@ export default function LoginPage() {
       </div>
       <h1 className="px-h text-center text-xs leading-relaxed md:text-sm">Organiser sign-in</h1>
       <p className="border-l-4 border-gold pl-3 text-muted">
-        Prototype only: organiser accounts are created by the team. Use test accounts, not real personal data.
+        Organiser accounts are set up by the BloodQuest team. If you were invited to test, sign in with the
+        email and password you were given.
       </p>
       {!configured && (
         <p role="alert" className="border-l-4 border-brand pl-3">
