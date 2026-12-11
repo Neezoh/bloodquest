@@ -20,6 +20,12 @@ You can start editing the page by modifying `app/page.tsx`. The page auto-update
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
 
+## Supabase setup
+
+Copy `.env.example` to `.env.local` and set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` from your Supabase project. Apply the SQL files in `supabase/migrations/` in order using the Supabase SQL Editor.
+
+Event creation stores mobile blood drive details in `mobile_blood_drives`. Row-level security lets an authenticated user read and create only their own rows. The app does not yet include organizer sign-in, so saving requires a Supabase session and is unavailable until authentication is added.
+
 ## Learn More
 
 To learn more about Next.js, take a look at the following resources:
