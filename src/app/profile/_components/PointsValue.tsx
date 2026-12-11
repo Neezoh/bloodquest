@@ -2,7 +2,7 @@
 
 import { useHero } from "../_lib/hero-store";
 
-export default function XpValue() {
+export default function PointsValue() {
   const { spendable } = useHero();
   return <>{spendable}</>;
 }

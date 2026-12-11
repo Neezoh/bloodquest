@@ -1,7 +1,7 @@
 // Owner: Grace. Hero page.
 import { donor } from "@/lib/sample-data";
 import HeroHeader from "./_components/HeroHeader";
-import XpValue from "./_components/XpValue";
+import PointsValue from "./_components/PointsValue";
 
 export default function ProfilePage() {
   const rows: [string, React.ReactNode][] = [
@@ -9,7 +9,7 @@ export default function ProfilePage() {
     ["Donations", String(donor.donations)],
     ["Level", String(donor.level)],
     ["Last quest", donor.lastDonation],
-    ["Quest XP", <XpValue key="xp" />],
+    ["Quest pts", <PointsValue key="pts" />],
   ];
   return (
     <div className="space-y-5">
