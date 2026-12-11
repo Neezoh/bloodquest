@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import PixelDrop from "@/components/PixelDrop";
 import AlertBell from "@/components/reminders/AlertBell";
+import LogoutButton from "@/components/LogoutButton";
 import TabMascot from "@/components/TabMascot";
 
 const tabs = [
@@ -51,7 +52,10 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       <aside className="hidden border-r-4 border-ink bg-white lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-72 lg:flex-col lg:gap-3 lg:p-5">
         <div className="mb-6 flex items-center justify-between gap-2">
           <Brand size={36} compact />
-          <AlertBell />
+          <div className="flex items-center gap-2">
+            <AlertBell />
+            <LogoutButton />
+          </div>
         </div>
         {[...tabs, ...sideOnly].map((t) => (
           <Link
@@ -75,7 +79,10 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         {/* Phone: top brand bar */}
         <header className="flex items-center justify-between border-b-4 border-ink bg-white px-4 py-3 lg:hidden">
           <Brand size={28} />
-          <AlertBell />
+          <div className="flex items-center gap-2">
+            <AlertBell />
+            <LogoutButton />
+          </div>
         </header>
         <main className="mx-auto max-w-5xl p-4 pb-32 md:p-8 lg:pb-8">{children}</main>
       </div>
