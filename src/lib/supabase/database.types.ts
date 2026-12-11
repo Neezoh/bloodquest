@@ -39,6 +39,13 @@ type MobileBloodDriveInsert = {
 export type Database = {
   public: {
     Tables: {
+      // supabase/migrations/0003_attendance.sql (read-only from the app; admins grant membership)
+      organisation_members: {
+        Row: { organisation_id: string; profile_id: string; role: "organiser" | "volunteer" };
+        Insert: { organisation_id: string; profile_id: string; role?: "organiser" | "volunteer" };
+        Update: { role?: "organiser" | "volunteer" };
+        Relationships: [];
+      };
       mobile_blood_drives: {
         Row: MobileBloodDrive;
         Insert: MobileBloodDriveInsert;

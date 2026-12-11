@@ -29,16 +29,20 @@ export default function LoginPage() {
     e.preventDefault();
     setError(null);
     setBusy(true);
-    const { error: signInError } = await createClient().auth.signInWithPassword({
+    const supabase = createClient();
+    const { error: signInError } = await supabase.auth.signInWithPassword({
       email: email.trim(),
       password,
     });
-    setBusy(false);
     if (signInError) {
+      setBusy(false);
       setError("That email and password did not work. Please try again.");
       return;
     }
-    router.push("/dashboard/attendance");
+    // Organisers land on their HQ; donors on the home page.
+    const { data: memberships } = await supabase.from("organisation_members").select("profile_id").limit(1);
+    setBusy(false);
+    router.push(memberships && memberships.length > 0 ? "/dashboard" : "/");
     router.refresh();
   }
 

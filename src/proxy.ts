@@ -19,7 +19,23 @@ export async function proxy(request: NextRequest) {
       },
     },
   });
-  await supabase.auth.getUser();
+  const { data: userData } = await supabase.auth.getUser();
+
+  // Organiser HQ is for organisation members only.
+  if (request.nextUrl.pathname.startsWith("/dashboard")) {
+    let allowed = false;
+    if (userData.user) {
+      // RLS only returns the signed-in user's own membership rows.
+      const { data: memberships } = await supabase.from("organisation_members").select("profile_id").limit(1);
+      allowed = Boolean(memberships && memberships.length > 0);
+    }
+    if (!allowed) {
+      const redirect = NextResponse.redirect(new URL(userData.user ? "/" : "/login", request.url));
+      // Keep any refreshed session cookies on the redirect.
+      response.cookies.getAll().forEach((cookie) => redirect.cookies.set(cookie));
+      return redirect;
+    }
+  }
   return response;
 }
 

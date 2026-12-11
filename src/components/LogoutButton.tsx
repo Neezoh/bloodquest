@@ -1,27 +1,15 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { useRole } from "@/lib/use-role";
 
-const configured = Boolean(
-  process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
-);
-
-// Sign-out button for the app header, next to the alert bell. Hidden when nobody is signed in.
+// Log-out button for the app header, next to the alert bell. Hidden when nobody is signed in.
 export default function LogoutButton() {
   const router = useRouter();
-  const [signedIn, setSignedIn] = useState(false);
+  const role = useRole();
 
-  useEffect(() => {
-    if (!configured) return;
-    const supabase = createClient();
-    supabase.auth.getSession().then(({ data }) => setSignedIn(Boolean(data.session)));
-    const { data } = supabase.auth.onAuthStateChange((_event, session) => setSignedIn(Boolean(session)));
-    return () => data.subscription.unsubscribe();
-  }, []);
-
-  if (!signedIn) return null;
+  if (role !== "donor" && role !== "organiser") return null;
 
   return (
     <button
