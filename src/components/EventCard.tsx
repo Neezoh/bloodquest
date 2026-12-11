@@ -4,15 +4,39 @@ import type { DonationEvent } from "@/lib/sample-data";
 export default function EventCard({ event }: { event: DonationEvent }) {
   const left = event.slots - event.registered;
   const date = new Date(event.date).toLocaleDateString("en-MY", { day: "numeric", month: "short" });
+  const completed = event.attended > 0;
+  const capacity = Math.min(100, Math.round((event.registered / event.slots) * 100));
+
   return (
-    <Link href={`/events/${event.id}`} className="px-card block p-5 transition-transform hover:-translate-y-1">
-      <div className="flex items-center justify-between">
+    <Link
+      href={`/events/${event.id}`}
+      className="px-card flex min-h-64 flex-col p-5 transition-transform hover:-translate-y-1"
+    >
+      <div className="flex items-start justify-between gap-3">
         <span className="px-h text-[0.6rem] text-brand">{date}</span>
-        <span className="px-h border-2 border-ink bg-gold px-2 py-1 text-[0.5rem]">+1 XP</span>
+        <span className={`px-h border-2 border-ink px-2 py-1 text-[0.45rem] ${completed ? "bg-blush" : "bg-gold"}`}>
+          {completed ? "Completed" : "Available"}
+        </span>
       </div>
       <h3 className="mt-3 text-2xl font-bold leading-tight">{event.title}</h3>
       <p className="mt-1 text-muted">{event.location} · {event.organiser}</p>
-      <p className="px-h mt-4 text-[0.6rem] text-maroon">{left} slots left</p>
+      <div className="mt-auto pt-5">
+        <div className="mb-2 flex items-center justify-between text-sm">
+          <span className="text-muted">{event.registered} registered</span>
+          <span className="px-h text-[0.5rem] text-maroon">{left} slots left</span>
+        </div>
+        <div
+          className="h-3 border-3 border-ink bg-blush"
+          role="progressbar"
+          aria-label={`${capacity}% of quest slots registered`}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={capacity}
+        >
+          <div className="h-full bg-brand" style={{ width: `${capacity}%` }} />
+        </div>
+        <p className="px-h mt-3 text-[0.5rem] text-maroon">Reward: +1 XP</p>
+      </div>
     </Link>
   );
 }

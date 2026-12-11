@@ -30,8 +30,12 @@ export default function RegisterPage() {
       }}
       className="px-card space-y-5 p-6"
     >
+      <p className="px-h text-[0.55rem] text-brand">Quest registration</p>
       <h1 className="px-h text-xs leading-relaxed md:text-sm">Join: {event.title}</h1>
-      <p className="border-l-4 border-gold pl-3 text-muted">Prototype only: this browser remembers the quest you accept, not your name or blood type. Do not enter real personal data.</p>
+      <p className="border-l-4 border-gold pl-3 text-muted">
+        Prototype only: this browser remembers the quest you accept, not your name or blood type. Do not enter real
+        personal data.
+      </p>
       <label className="block">
         <span className="px-h text-[0.6rem]">Hero name</span>
         <input required className="px-input mt-2" />
