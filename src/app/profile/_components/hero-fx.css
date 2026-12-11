@@ -1,0 +1,40 @@
+/* Owner: Grace. Motion for Cavern Shop cosmetics. Stepped timing keeps it 8-bit.
+   Plain global CSS (next.config's Tailwind rule turns *.module.css into global CSS), so every name is prefixed hero-fx-. */
+
+/* Heartbeat Pulse: lub-dub ring around the avatar box */
+.hero-fx-pulse {
+  box-shadow: 4px 4px 0 #3a0f14, 0 0 0 4px #d62839;
+  animation: hero-fx-pulse 1.4s steps(1, end) infinite;
+}
+@keyframes hero-fx-pulse {
+  0%   { box-shadow: 4px 4px 0 #3a0f14, 0 0 0 4px rgba(214, 40, 57, 0.45); }
+  10%  { box-shadow: 4px 4px 0 #3a0f14, 0 0 0 4px #d62839, 0 0 0 8px rgba(214, 40, 57, 0.35); }
+  20%  { box-shadow: 4px 4px 0 #3a0f14, 0 0 0 4px #d62839; }
+  30%  { box-shadow: 4px 4px 0 #3a0f14, 0 0 0 4px #d62839, 0 0 0 8px rgba(214, 40, 57, 0.35); }
+  40%, 100% { box-shadow: 4px 4px 0 #3a0f14, 0 0 0 4px rgba(214, 40, 57, 0.45); }
+}
+
+/* Pixel Drop Familiar: two-frame hop (inside the SVG, so 2px = 2 sprite pixels) */
+.hero-fx-bob { animation: hero-fx-bob 0.8s steps(1, end) infinite; }
+@keyframes hero-fx-bob {
+  0%  { transform: translateY(0); }
+  50% { transform: translateY(-2px); }
+}
+
+/* Starlight Sparkles */
+.hero-fx-twinkle { animation: hero-fx-twinkle 1.6s steps(1, end) infinite; }
+@keyframes hero-fx-twinkle {
+  0%  { opacity: 1; transform: translateY(0); }
+  50% { opacity: 0.2; transform: translateY(-3px); }
+}
+
+/* Crimson Embers: --rise is set per ember */
+.hero-fx-ember { animation: hero-fx-ember 2.4s steps(6, end) infinite; }
+@keyframes hero-fx-ember {
+  0%   { opacity: 1; transform: translateY(0); }
+  100% { opacity: 0; transform: translateY(calc(var(--rise, 40px) * -1)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-fx-pulse, .hero-fx-bob, .hero-fx-twinkle, .hero-fx-ember { animation: none; }
+}

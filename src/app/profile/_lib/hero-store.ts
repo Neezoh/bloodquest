@@ -8,7 +8,7 @@
 import { useSyncExternalStore } from "react";
 import { donor } from "@/lib/sample-data";
 import { DEFAULT_HERO_ID, findHero, isUnlocked } from "./heroes";
-import type { CosmeticKind, ShopItem } from "./shop";
+import { findItem, type CosmeticKind, type ShopItem } from "./shop";
 
 export const POINTS_PER_DONATION = 100;
 
@@ -28,12 +28,27 @@ const listeners = new Set<() => void>();
 let cachedRaw: string | null | undefined;
 let cached: HeroState = DEFAULT_STATE;
 
+/**
+ * Drops items no longer in the catalogue (e.g. the retired frames, titles and card themes).
+ * Their purchases leave the ledger too, so those points are refunded to the spendable balance.
+ */
+function sanitize(s: HeroState): HeroState {
+  const known = (id: string) => findItem(id) !== undefined;
+  const owned = s.owned.filter(known);
+  const equipped: HeroState["equipped"] = {};
+  for (const [kind, id] of Object.entries(s.equipped ?? {})) {
+    const item = id ? findItem(id) : undefined;
+    if (item?.category === "upgrade" && item.kind === kind && owned.includes(item.id)) equipped[item.kind] = item.id;
+  }
+  return { ...s, owned, equipped, purchases: s.purchases.filter((p) => known(p.itemId)) };
+}
+
 function read(): HeroState {
   const raw = window.localStorage.getItem(KEY);
   if (raw !== cachedRaw) {
     cachedRaw = raw;
     try {
-      cached = raw ? { ...DEFAULT_STATE, ...(JSON.parse(raw) as Partial<HeroState>) } : DEFAULT_STATE;
+      cached = raw ? sanitize({ ...DEFAULT_STATE, ...(JSON.parse(raw) as Partial<HeroState>) }) : DEFAULT_STATE;
     } catch {
       cached = DEFAULT_STATE;
     }

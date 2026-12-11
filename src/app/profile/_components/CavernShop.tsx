@@ -2,29 +2,45 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { CAPE, FAMILIAR, SHIELD } from "../_lib/cosmetics";
+import { findHero, type Hero } from "../_lib/heroes";
 import { buy, equip, resetDemo, useHero, type Purchase } from "../_lib/hero-store";
-import { DEFAULT_FRAME, findItem, rewards, upgrades, type Cosmetic, type Reward } from "../_lib/shop";
+import { findItem, rewards, upgradeGroups, upgrades, type Cosmetic, type Reward } from "../_lib/shop";
+import "./hero-fx.css";
+import Habitat from "./Habitat";
+import HeroAvatar from "./HeroAvatar";
+import Pixels from "./Pixels";
 
 type Tab = "upgrades" | "rewards";
-
-const kindLabel = { frame: "Avatar frame", title: "Profile title", theme: "Card theme" } as const;
 
 function formatDate(iso: string) {
   return new Date(iso).toLocaleDateString("en-MY", { day: "numeric", month: "short", year: "numeric" });
 }
 
-function Preview({ item }: { item: Cosmetic }) {
-  if (item.kind === "frame")
-    return <div className={`size-14 border-4 ${item.frameClass ?? DEFAULT_FRAME}`} aria-hidden />;
-  if (item.kind === "theme")
+const GEAR_SPRITES: Record<string, { grid: string[]; scale: number; className?: string }> = {
+  "gear-cape": { grid: CAPE, scale: 3 },
+  "gear-familiar": { grid: FAMILIAR, scale: 5, className: "hero-fx-bob" },
+  "gear-shield": { grid: SHIELD, scale: 5 },
+};
+
+/** Live pixel preview of a cosmetic, using the player's current hero for auras. */
+function Preview({ item, hero }: { item: Cosmetic; hero: Hero }) {
+  if (item.kind === "habitat")
     return (
-      <div className="flex size-14 items-center justify-center border-4 border-ink" style={{ background: item.theme?.bg }} aria-hidden>
-        <span className="px-h text-[0.5rem]" style={{ color: item.theme?.accent }}>LV</span>
+      <div className="relative size-16 shrink-0 overflow-hidden border-4 border-ink bg-white" aria-hidden>
+        <Habitat id={item.id} compact />
       </div>
     );
+  if (item.kind === "aura")
+    return (
+      <div className="flex size-16 shrink-0 items-center justify-center" aria-hidden>
+        <HeroAvatar hero={hero} aura={item.id} scale={2} />
+      </div>
+    );
+  const sprite = GEAR_SPRITES[item.id];
   return (
-    <div className="flex size-14 items-center justify-center border-4 border-ink bg-blush px-1 text-center text-xs leading-tight font-bold" aria-hidden>
-      {item.title}
+    <div className="flex size-16 shrink-0 items-center justify-center border-4 border-ink bg-blush" aria-hidden>
+      {sprite && <Pixels grid={sprite.grid} scale={sprite.scale} className={sprite.className} />}
     </div>
   );
 }
@@ -53,6 +69,7 @@ function Receipt({ purchase, onClose }: { purchase: Purchase; onClose?: () => vo
 
 export default function CavernShop() {
   const { state, spendable } = useHero();
+  const hero = findHero(state.heroId);
   const [tab, setTab] = useState<Tab>("upgrades");
   const [confirming, setConfirming] = useState<string | null>(null);
   const [receipt, setReceipt] = useState<Purchase | null>(null);
@@ -91,43 +108,60 @@ export default function CavernShop() {
       </div>
 
       {tab === "upgrades" && (
-        <ul className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-          {upgrades.map((item) => {
-            const owned = state.owned.includes(item.id);
-            const equipped = state.equipped[item.kind] === item.id;
-            const need = shortBy(item.cost);
-            return (
-              <li key={item.id} className="px-card flex items-center gap-4 p-4">
-                <Preview item={item} />
-                <div className="min-w-0 flex-1">
-                  <p className="px-h text-[0.5rem] text-muted">{kindLabel[item.kind]}</p>
-                  <h2 className="font-bold leading-tight">{item.name}</h2>
-                  <p className="text-sm text-muted">{owned ? "Owned" : `${item.cost} pts`}</p>
-                  <div className="mt-2">
-                    {equipped ? (
-                      <button type="button" onClick={() => equip(item.kind, null)} className="px-btn px-btn-gold w-full px-2! text-[0.55rem]!">
-                        Equipped
-                      </button>
-                    ) : owned ? (
-                      <button type="button" onClick={() => equip(item.kind, item.id)} className="px-btn px-btn-light w-full px-2! text-[0.55rem]!">
-                        Equip
-                      </button>
-                    ) : (
-                      <button
-                        type="button"
-                        disabled={need > 0}
-                        onClick={() => buy(item)}
-                        className="px-btn px-btn-brand w-full px-2! text-[0.55rem]! disabled:cursor-not-allowed disabled:opacity-50"
-                      >
-                        {need > 0 ? `Need ${need} more` : `Buy ${item.cost}`}
-                      </button>
-                    )}
-                  </div>
-                </div>
-              </li>
-            );
-          })}
-        </ul>
+        <div className="space-y-7">
+          {upgradeGroups.map((group) => (
+            <section key={group.kind} aria-labelledby={`group-${group.kind}`}>
+              <div className="mb-3">
+                <h2 id={`group-${group.kind}`} className="px-h text-[0.65rem] md:text-xs">{group.label}</h2>
+                <p className="text-sm text-muted">{group.hint}. One equipped at a time.</p>
+              </div>
+              <ul className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+                {upgrades
+                  .filter((item) => item.kind === group.kind)
+                  .map((item) => {
+                    const owned = state.owned.includes(item.id);
+                    const equipped = state.equipped[item.kind] === item.id;
+                    const need = shortBy(item.cost);
+                    return (
+                      <li key={item.id} className="px-card flex items-center gap-4 p-4">
+                        <Preview item={item} hero={hero} />
+                        <div className="min-w-0 flex-1">
+                          <h3 className="font-bold leading-tight">{item.name}</h3>
+                          <p className="text-sm leading-tight text-muted">{item.blurb}</p>
+                          <p className="px-h mt-1 text-[0.5rem] text-brand">{owned ? "Owned" : `${item.cost} pts`}</p>
+                          <div className="mt-2">
+                            {equipped ? (
+                              <button
+                                type="button"
+                                onClick={() => equip(item.kind, null)}
+                                aria-label={`${item.name} equipped. Unequip`}
+                                className="px-btn px-btn-gold w-full px-2! text-[0.55rem]!"
+                              >
+                                Equipped
+                              </button>
+                            ) : owned ? (
+                              <button type="button" onClick={() => equip(item.kind, item.id)} className="px-btn px-btn-light w-full px-2! text-[0.55rem]!">
+                                Equip
+                              </button>
+                            ) : (
+                              <button
+                                type="button"
+                                disabled={need > 0}
+                                onClick={() => buy(item)}
+                                className="px-btn px-btn-brand w-full px-2! text-[0.55rem]! disabled:cursor-not-allowed disabled:opacity-50"
+                              >
+                                {need > 0 ? `Need ${need} more` : `Buy ${item.cost}`}
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      </li>
+                    );
+                  })}
+              </ul>
+            </section>
+          ))}
+        </div>
       )}
 
       {tab === "rewards" && (

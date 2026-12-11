@@ -1,20 +1,16 @@
 // Owner: Grace. Cavern Shop catalogue. Sample partners and rewards only.
+// Milestone titles live on the Badges page, so the shop sells visual RPG upgrades only.
 
-export type CosmeticKind = "frame" | "title" | "theme";
+export type CosmeticKind = "gear" | "aura" | "habitat";
 
 export type Cosmetic = {
   id: string;
   category: "upgrade";
   kind: CosmeticKind;
   name: string;
+  blurb: string;
   cost: number;
-  /** frame: avatar classes. title: shown text. theme: header card colours. */
-  frameClass?: string;
-  title?: string;
-  theme?: CardTheme;
 };
-
-export type CardTheme = { bg: string; text: string; accent: string };
 
 export type Reward = {
   id: string;
@@ -27,19 +23,22 @@ export type Reward = {
 
 export type ShopItem = Cosmetic | Reward;
 
-export const DEFAULT_FRAME = "border-ink bg-blush";
-export const DEFAULT_THEME: CardTheme = { bg: "#ffffff", text: "#3a0f14", accent: "#d62839" };
+export const upgradeGroups: { kind: CosmeticKind; label: string; hint: string }[] = [
+  { kind: "gear", label: "Hero companions & gear", hint: "Shows on your hero's avatar" },
+  { kind: "aura", label: "Avatar auras", hint: "Animated effect around your avatar" },
+  { kind: "habitat", label: "Hero habitats", hint: "Pixel scene behind your hero card" },
+];
 
 export const upgrades: Cosmetic[] = [
-  { id: "frame-gold", category: "upgrade", kind: "frame", name: "Gold Frame", cost: 100, frameClass: "border-gold bg-blush shadow-[0_0_0_4px_#3a0f14]" },
-  { id: "frame-maroon", category: "upgrade", kind: "frame", name: "Maroon Frame", cost: 120, frameClass: "border-maroon bg-[#f4d9dd] shadow-[0_0_0_4px_#3a0f14]" },
-  { id: "frame-star", category: "upgrade", kind: "frame", name: "Star Frame", cost: 200, frameClass: "border-brand bg-gold shadow-[0_0_0_4px_#3a0f14]" },
-  { id: "title-runner", category: "upgrade", kind: "title", name: "Title: Quest Runner", cost: 50, title: "Quest Runner" },
-  { id: "title-night", category: "upgrade", kind: "title", name: "Title: Night Shift Hero", cost: 80, title: "Night Shift Hero" },
-  { id: "title-legend", category: "upgrade", kind: "title", name: "Title: Lifeblood Legend", cost: 150, title: "Lifeblood Legend" },
-  { id: "theme-blush", category: "upgrade", kind: "theme", name: "Blush Card", cost: 60, theme: { bg: "#fbe9eb", text: "#3a0f14", accent: "#d62839" } },
-  { id: "theme-gold", category: "upgrade", kind: "theme", name: "Gold Card", cost: 100, theme: { bg: "#f5c542", text: "#3a0f14", accent: "#7a1420" } },
-  { id: "theme-maroon", category: "upgrade", kind: "theme", name: "Maroon Card", cost: 150, theme: { bg: "#7a1420", text: "#ffffff", accent: "#f5c542" } },
+  { id: "gear-cape", category: "upgrade", kind: "gear", name: "Crimson Cape", blurb: "A pixel cape behind your hero.", cost: 80 },
+  { id: "gear-familiar", category: "upgrade", kind: "gear", name: "Pixel Drop Familiar", blurb: "A bouncing drop buddy at your side.", cost: 150 },
+  { id: "gear-shield", category: "upgrade", kind: "gear", name: "Healer's Aegis Shield", blurb: "A relic shield on your avatar frame.", cost: 220 },
+  { id: "aura-pulse", category: "upgrade", kind: "aura", name: "Heartbeat Pulse", blurb: "An 8-bit pulse glow around your avatar.", cost: 100 },
+  { id: "aura-sparkles", category: "upgrade", kind: "aura", name: "Starlight Sparkles", blurb: "Pixel stars twinkle around your avatar.", cost: 150 },
+  { id: "aura-embers", category: "upgrade", kind: "aura", name: "Crimson Embers", blurb: "Embers rise around your avatar frame.", cost: 250 },
+  { id: "habitat-midnight", category: "upgrade", kind: "habitat", name: "Midnight Sanctuary", blurb: "A starry pixel night sky.", cost: 100 },
+  { id: "habitat-cavern", category: "upgrade", kind: "habitat", name: "Crystal Cavern", blurb: "Stonework with glowing ruby crystals.", cost: 160 },
+  { id: "habitat-sunrise", category: "upgrade", kind: "habitat", name: "Sunrise Citadel", blurb: "A warm 8-bit dawn over the citadel.", cost: 220 },
 ];
 
 export const rewards: Reward[] = [
