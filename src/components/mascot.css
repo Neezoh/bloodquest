@@ -21,3 +21,23 @@
 
 /* Pixel-perfect rendering for the mascot sprite */
 .mascot-crisp { shape-rendering: crispEdges; image-rendering: pixelated; }
+
+/* Doc roaming on the sign-in screen (see RoamingDoc.tsx) */
+@keyframes doc-walk {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+@keyframes doc-breathe {
+  0%, 100% { transform: scaleY(1); }
+  50% { transform: scaleY(0.96); }
+}
+@keyframes doc-rise {
+  from { transform: translateY(0); opacity: 1; }
+  to { transform: translateY(-44px); opacity: 0; }
+}
+.doc-walk { animation: doc-walk 300ms steps(2) infinite; }
+.doc-breathe { animation: doc-breathe 2.4s steps(2) infinite; transform-origin: 50% 100%; }
+.doc-rise { animation: doc-rise 1.2s steps(6) forwards; }
+@media (prefers-reduced-motion: reduce) {
+  .doc-walk, .doc-breathe, .doc-rise { animation: none; }
+}

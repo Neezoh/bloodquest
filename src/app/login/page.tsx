@@ -243,7 +243,7 @@ export default function LoginPage() {
         </div>
       </section>
 
-      <p className="px-h text-center text-[0.5rem] leading-relaxed text-white/80">
+      <p className="px-h text-center text-[0.5rem] leading-relaxed text-black">
         <span className="px-blink">Prototype</span> · dummy data only
       </p>
     </div>
