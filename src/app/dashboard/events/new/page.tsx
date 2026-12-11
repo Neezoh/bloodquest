@@ -1,63 +1,15 @@
 "use client";
 
-import { useMemo, useState, useSyncExternalStore } from "react";
+import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
-
-type CreatedDrive = {
-  id: string;
-  title: string;
-  organiser: string;
-  date: string;
-  startTime: string;
-  endTime: string;
-  location: string;
-  address: string;
-  slots: number;
-  registrationDeadline: string;
-  contactName: string;
-  contactEmail: string;
-  contactPhone: string;
-  description: string;
-  donorInformation: string;
-};
-
-const STORAGE_KEY = "bloodquest.organiser.mobile-drives";
-const DRIVE_CHANGE_EVENT = "bloodquest:mobile-drives-updated";
-const STORAGE_UNAVAILABLE = "__bloodquest_storage_unavailable__";
+import { createClient } from "@/lib/supabase/client";
+import type { MobileBloodDrive } from "@/lib/supabase/database.types";
 
 function getLocalDate() {
   const date = new Date();
   const month = String(date.getMonth() + 1).padStart(2, "0");
   const day = String(date.getDate()).padStart(2, "0");
   return `${date.getFullYear()}-${month}-${day}`;
-}
-
-function isCreatedDrive(value: unknown): value is CreatedDrive {
-  if (typeof value !== "object" || value === null) return false;
-
-  const drive = value as Record<string, unknown>;
-  const stringFields = [
-    "id",
-    "title",
-    "organiser",
-    "date",
-    "startTime",
-    "endTime",
-    "location",
-    "address",
-    "registrationDeadline",
-    "contactName",
-    "contactEmail",
-    "contactPhone",
-    "description",
-    "donorInformation",
-  ];
-
-  return (
-    stringFields.every((field) => typeof drive[field] === "string") &&
-    typeof drive.slots === "number" &&
-    Number.isInteger(drive.slots)
-  );
 }
 
 function formatDate(date: string) {
@@ -68,63 +20,75 @@ function formatDate(date: string) {
   });
 }
 
-function getDriveSnapshot() {
-  try {
-    return window.localStorage.getItem(STORAGE_KEY);
-  } catch {
-    return STORAGE_UNAVAILABLE;
-  }
-}
-
-function subscribeToDriveChanges(onChange: () => void) {
-  window.addEventListener("storage", onChange);
-  window.addEventListener(DRIVE_CHANGE_EVENT, onChange);
-  return () => {
-    window.removeEventListener("storage", onChange);
-    window.removeEventListener(DRIVE_CHANGE_EVENT, onChange);
-  };
-}
-
-function readSavedDrives(snapshot: string | null) {
-  if (snapshot === STORAGE_UNAVAILABLE) {
-    return {
-      drives: [] as CreatedDrive[],
-      error: "This browser does not allow access to local storage, so drives cannot be saved.",
-    };
-  }
-  if (snapshot === null) return { drives: [] as CreatedDrive[], error: "" };
-
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(snapshot);
-  } catch {
-    return {
-      drives: [] as CreatedDrive[],
-      error: "Saved drive data could not be read. Saving a new drive will replace the unreadable data.",
-    };
-  }
-
-  if (!Array.isArray(parsed) || !parsed.every(isCreatedDrive)) {
-    return {
-      drives: [] as CreatedDrive[],
-      error: "Saved drive data has an unexpected format. Saving a new drive will replace the unreadable data.",
-    };
-  }
-  return { drives: parsed, error: "" };
+function formatTime(time: string) {
+  return time.slice(0, 5);
 }
 
 export default function CreateEventPage() {
-  const snapshot = useSyncExternalStore(subscribeToDriveChanges, getDriveSnapshot, () => null);
-  const savedDrives = useMemo(() => readSavedDrives(snapshot), [snapshot]);
-  const { drives: createdDrives } = savedDrives;
+  const supabaseConfigured = Boolean(
+    process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
+  );
+  const [createdDrives, setCreatedDrives] = useState<MobileBloodDrive[]>([]);
+  const [loadError, setLoadError] = useState("");
   const [error, setError] = useState("");
   const [saveError, setSaveError] = useState("");
   const [success, setSuccess] = useState("");
-  const storageError = savedDrives.error || saveError;
+  const [isLoading, setIsLoading] = useState(supabaseConfigured);
+  const [isSaving, setIsSaving] = useState(false);
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  useEffect(() => {
+    if (!supabaseConfigured) return;
+
+    let active = true;
+
+    async function loadDrives() {
+      try {
+        const supabase = createClient();
+        const { data: { user }, error: authError } = await supabase.auth.getUser();
+
+        if (authError) {
+          if (active) setLoadError(`Could not verify your Supabase session: ${authError.message}`);
+          return;
+        }
+        if (!user) {
+          if (active) setLoadError("Sign in to Supabase with an organiser account to view saved drives.");
+          return;
+        }
+
+        const { data, error: queryError } = await supabase
+          .from("mobile_blood_drives")
+          .select("*")
+          .order("drive_date", { ascending: true });
+
+        if (queryError) {
+          if (active) setLoadError(`Could not load saved drives: ${queryError.message}`);
+          return;
+        }
+
+        if (active) {
+          setCreatedDrives(data);
+          setLoadError("");
+        }
+      } catch (caught) {
+        if (active) {
+          const detail = caught instanceof Error ? caught.message : "Unexpected error.";
+          setLoadError(`Could not connect to Supabase: ${detail}`);
+        }
+      } finally {
+        if (active) setIsLoading(false);
+      }
+    }
+
+    void loadDrives();
+    return () => {
+      active = false;
+    };
+  }, [supabaseConfigured]);
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
+    setLoadError("");
     setSuccess("");
     setSaveError("");
 
@@ -176,36 +140,66 @@ export default function CreateEventPage() {
       return;
     }
 
-    const drive: CreatedDrive = {
-      id: crypto.randomUUID(),
-      title,
-      organiser,
-      date,
-      startTime,
-      endTime,
-      location,
-      address,
-      slots,
-      registrationDeadline,
-      contactName,
-      contactEmail,
-      contactPhone,
-      description,
-      donorInformation,
-    };
-    const nextDrives = [drive, ...createdDrives];
-
-    try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(nextDrives));
-    } catch {
-      setSaveError("This browser could not save the drive. Check local storage access and available space, then try again.");
-      setError("The drive was not saved. Please resolve the storage issue and try again.");
+    if (!supabaseConfigured) {
+      setSaveError("Supabase is not configured. Add the project URL and anon key to .env.local, then restart the app.");
       return;
     }
 
-    window.dispatchEvent(new Event(DRIVE_CHANGE_EVENT));
-    setSuccess(`${title} was saved in this browser.`);
-    form.reset();
+    setIsSaving(true);
+    try {
+      const supabase = createClient();
+      const { data: { user }, error: authError } = await supabase.auth.getUser();
+
+      if (authError) {
+        setSaveError(`Could not verify your Supabase session: ${authError.message}`);
+        return;
+      }
+      if (!user) {
+        setSaveError("Sign in to Supabase with an organiser account before saving a drive.");
+        return;
+      }
+
+      const { data: drive, error: insertError } = await supabase
+        .from("mobile_blood_drives")
+        .insert({
+          title,
+          organiser,
+          drive_date: date,
+          start_time: startTime,
+          end_time: endTime,
+          location,
+          address,
+          slots,
+          registration_deadline: registrationDeadline,
+          contact_name: contactName,
+          contact_email: contactEmail,
+          contact_phone: contactPhone || null,
+          description: description || null,
+          donor_information: donorInformation || null,
+        })
+        .select("*")
+        .single();
+
+      if (insertError) {
+        setSaveError(`Could not save the drive to Supabase: ${insertError.message}`);
+        return;
+      }
+      if (!drive) {
+        setSaveError("Supabase did not return the saved drive. Please try again.");
+        return;
+      }
+
+      setCreatedDrives((drives) =>
+        [...drives, drive].sort((a, b) => a.drive_date.localeCompare(b.drive_date)),
+      );
+      setSuccess(`${title} was saved to Supabase.`);
+      form.reset();
+    } catch (caught) {
+      const detail = caught instanceof Error ? caught.message : "Unexpected error.";
+      setSaveError(`Could not connect to Supabase: ${detail}`);
+    } finally {
+      setIsSaving(false);
+    }
   }
 
   return (
@@ -218,9 +212,19 @@ export default function CreateEventPage() {
         </p>
       </header>
 
-      {storageError && (
+      {!supabaseConfigured && (
         <p className="border-4 border-ink bg-blush p-4 text-maroon" role="alert">
-          {storageError}
+          Supabase is not configured. Add the project URL and anon key to .env.local, then restart the app.
+        </p>
+      )}
+      {loadError && (
+        <p className="border-4 border-ink bg-blush p-4 text-maroon" role="alert">
+          {loadError}
+        </p>
+      )}
+      {saveError && (
+        <p className="border-4 border-ink bg-blush p-4 text-maroon" role="alert">
+          {saveError}
         </p>
       )}
       {error && (
@@ -325,8 +329,8 @@ export default function CreateEventPage() {
           </div>
         </section>
 
-        <button type="submit" className="px-btn px-btn-brand w-full md:w-auto">
-          Save mobile blood drive
+        <button type="submit" disabled={isSaving} className="px-btn px-btn-brand w-full disabled:cursor-not-allowed disabled:opacity-50 md:w-auto">
+          {isSaving ? "Saving..." : "Save mobile blood drive"}
         </button>
       </form>
 
@@ -334,7 +338,11 @@ export default function CreateEventPage() {
         <div>
           <h2 className="px-h text-xs md:text-sm">Upcoming drives</h2>
         </div>
-        {createdDrives.length === 0 ? (
+        {!supabaseConfigured || loadError ? (
+          <div className="px-card p-5 text-muted">Upcoming drives appear here after Supabase is configured and you sign in.</div>
+        ) : isLoading ? (
+          <div className="px-card p-5 text-muted">Loading saved drives...</div>
+        ) : createdDrives.length === 0 ? (
           <div className="px-card p-5 text-muted">No drives created yet.</div>
         ) : (
           <div className="grid gap-5 lg:grid-cols-2">
@@ -348,7 +356,7 @@ export default function CreateEventPage() {
                 <dl className="space-y-2 border-t-4 border-ink pt-3">
                   <div>
                     <dt className="px-h text-[0.5rem] text-muted">Date and time</dt>
-                    <dd>{formatDate(drive.date)} · {drive.startTime}–{drive.endTime}</dd>
+                    <dd>{formatDate(drive.drive_date)} · {formatTime(drive.start_time)}–{formatTime(drive.end_time)}</dd>
                   </div>
                   <div>
                     <dt className="px-h text-[0.5rem] text-muted">Venue</dt>
@@ -356,11 +364,11 @@ export default function CreateEventPage() {
                   </div>
                   <div>
                     <dt className="px-h text-[0.5rem] text-muted">Appointments and registration</dt>
-                    <dd>{drive.slots} slots · Register by {formatDate(drive.registrationDeadline)}</dd>
+                    <dd>{drive.slots} slots · Register by {formatDate(drive.registration_deadline)}</dd>
                   </div>
                   <div>
                     <dt className="px-h text-[0.5rem] text-muted">Event contact</dt>
-                    <dd>{drive.contactName} · {drive.contactEmail}{drive.contactPhone ? ` · ${drive.contactPhone}` : ""}</dd>
+                    <dd>{drive.contact_name} · {drive.contact_email}{drive.contact_phone ? ` · ${drive.contact_phone}` : ""}</dd>
                   </div>
                   {drive.description && (
                     <div>
@@ -368,10 +376,10 @@ export default function CreateEventPage() {
                       <dd className="whitespace-pre-wrap">{drive.description}</dd>
                     </div>
                   )}
-                  {drive.donorInformation && (
+                  {drive.donor_information && (
                     <div>
                       <dt className="px-h text-[0.5rem] text-muted">Donor information</dt>
-                      <dd className="whitespace-pre-wrap">{drive.donorInformation}</dd>
+                      <dd className="whitespace-pre-wrap">{drive.donor_information}</dd>
                     </div>
                   )}
                 </dl>
