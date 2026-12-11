@@ -9,19 +9,29 @@ const configured = Boolean(
   process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
 );
 
+// Shared throwaway accounts for user testing. They hold dummy data only and are
+// listed on the page on purpose. Remove this block before any real launch.
+const TEST_PASSWORD = "Quest-Test-2026!";
+const TEST_ACCOUNTS = [
+  { role: "Organiser", email: "organiser1@bloodquest.test", note: "Sees the Attendance report" },
+  { role: "Donor", email: "donor1@bloodquest.test", note: "Donor test account" },
+  { role: "Donor", email: "donor2@bloodquest.test", note: "Donor test account" },
+];
+
 export default function LoginPage() {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setError(null);
     setBusy(true);
-    const form = new FormData(e.currentTarget);
     const { error: signInError } = await createClient().auth.signInWithPassword({
-      email: String(form.get("email")).trim(),
-      password: String(form.get("password")),
+      email: email.trim(),
+      password,
     });
     setBusy(false);
     if (signInError) {
@@ -38,10 +48,36 @@ export default function LoginPage() {
         <PixelDrop size={48} />
       </div>
       <h1 className="px-h text-center text-xs leading-relaxed md:text-sm">Organiser sign-in</h1>
-      <p className="border-l-4 border-gold pl-3 text-muted">
-        Organiser accounts are set up by the BloodQuest team. If you were invited to test, sign in with the
-        email and password you were given.
-      </p>
+      <section aria-label="Test accounts" className="border-l-4 border-gold pl-3">
+        <p className="text-muted">
+          BloodQuest is in user testing. Use one of these shared test accounts. Please do not enter real personal
+          details.
+        </p>
+        <ul className="mt-3 space-y-3">
+          {TEST_ACCOUNTS.map((a) => (
+            <li key={a.email} className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <p className="px-h text-[0.55rem]">{a.role}</p>
+                <p className="break-all text-sm">{a.email}</p>
+                <p className="text-sm text-muted">{a.note}</p>
+              </div>
+              <button
+                type="button"
+                className="px-btn px-btn-gold"
+                onClick={() => {
+                  setEmail(a.email);
+                  setPassword(TEST_PASSWORD);
+                }}
+              >
+                Use
+              </button>
+            </li>
+          ))}
+        </ul>
+        <p className="mt-3 text-sm">
+          Password for all: <span className="px-h text-[0.6rem]">{TEST_PASSWORD}</span>
+        </p>
+      </section>
       {!configured && (
         <p role="alert" className="border-l-4 border-brand pl-3">
           Supabase is not configured. Add the keys to .env.local and restart the app.
@@ -49,11 +85,27 @@ export default function LoginPage() {
       )}
       <label className="block">
         <span className="px-h text-[0.6rem]">Email</span>
-        <input name="email" type="email" required autoComplete="email" className="px-input mt-2" />
+        <input
+          name="email"
+          type="email"
+          required
+          autoComplete="email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          className="px-input mt-2"
+        />
       </label>
       <label className="block">
         <span className="px-h text-[0.6rem]">Password</span>
-        <input name="password" type="password" required autoComplete="current-password" className="px-input mt-2" />
+        <input
+          name="password"
+          type="password"
+          required
+          autoComplete="current-password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          className="px-input mt-2"
+        />
       </label>
       {error && (
         <p role="alert" className="border-l-4 border-brand pl-3">
