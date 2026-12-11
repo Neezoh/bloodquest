@@ -13,6 +13,12 @@ const tabs = [
   { href: "/profile", label: "Hero", icon: "M12 12a4 4 0 100-8 4 4 0 000 8zM4 21a8 8 0 0116 0" },
 ];
 
+// Organiser shortcut on the phone tab bar. On laptop it is reached through Organiser HQ.
+const phoneOnly = [
+  { href: "/dashboard/attendance", label: "Attend", icon: "M9 11l3 3 8-8M20 12v7a2 2 0 01-2 2H6a2 2 0 01-2-2V7a2 2 0 012-2h9" },
+];
+const phoneTabs = [...tabs, ...phoneOnly];
+
 const sideOnly = [
   { href: "/dashboard", label: "Organiser HQ", icon: "M4 20V10M10 20V4M16 20v-7M22 20H2" },
 ];
@@ -37,7 +43,7 @@ function Brand({ size, compact = false }: { size: number; compact?: boolean }) {
 export default function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const active = (href: string) => (href === "/" ? pathname === "/" : pathname.startsWith(href));
-  const activeTab = Math.max(0, tabs.findIndex((t) => active(t.href)));
+  const activeTab = Math.max(0, phoneTabs.findIndex((t) => active(t.href)));
 
   return (
     <div className="min-h-screen lg:flex">
@@ -75,9 +81,9 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       </div>
 
       {/* Phone: bottom tab bar */}
-      <nav className="fixed inset-x-0 bottom-0 z-10 grid grid-cols-4 border-t-4 border-ink bg-white lg:hidden">
-        <TabMascot index={activeTab} count={tabs.length} />
-        {tabs.map((t) => (
+      <nav className="fixed inset-x-0 bottom-0 z-10 grid grid-cols-5 border-t-4 border-ink bg-white lg:hidden">
+        <TabMascot index={activeTab} count={phoneTabs.length} />
+        {phoneTabs.map((t) => (
           <Link
             key={t.href}
             href={t.href}

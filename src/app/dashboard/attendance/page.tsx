@@ -1,24 +1,75 @@
 // Owner: Nufah. Buyer UI: registration vs attendance.
-import { events } from "@/lib/sample-data";
+import Link from "next/link";
+import SignOutButton from "./SignOutButton";
+import { events as sampleEvents } from "@/lib/sample-data";
+import { createClient } from "@/lib/supabase/server";
 
-const recordedEvents = events.filter((event) => event.attended > 0);
-const totals = events.reduce(
-  (acc, event) => ({
-    registered: acc.registered + event.registered,
-    attended: acc.attended + event.attended,
-  }),
-  { registered: 0, attended: 0 },
-);
-const recordedTotals = recordedEvents.reduce(
-  (acc, event) => ({
-    registered: acc.registered + event.registered,
-    attended: acc.attended + event.attended,
-  }),
-  { registered: 0, attended: 0 },
-);
-const showUpRate = recordedTotals.registered
-  ? Math.round((recordedTotals.attended / recordedTotals.registered) * 100)
-  : null;
+type AttendanceRow = {
+  id: string;
+  title: string;
+  date: string;
+  slots: number;
+  registered: number;
+  attended: number;
+};
+
+// Row shape of the public.event_attendance view (supabase/migrations/0003_attendance.sql).
+type AttendanceViewRow = {
+  event_id: string;
+  title: string;
+  starts_at: string;
+  slots: number;
+  registered: number;
+  attended: number;
+};
+
+const sampleRows: AttendanceRow[] = sampleEvents.map(({ id, title, date, slots, registered, attended }) => ({
+  id, title, date, slots, registered, attended,
+}));
+
+// Live data when Supabase is configured and the signed-in user organises events;
+// otherwise (no env, not signed in, no events, query error) show the sample data.
+type Status = "unconfigured" | "signed-out" | "no-events" | "live";
+
+async function loadAttendance(): Promise<{ rows: AttendanceRow[]; live: boolean; status: Status }> {
+  if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) {
+    return { rows: sampleRows, live: false, status: "unconfigured" };
+  }
+  try {
+    const supabase = await createClient();
+    const { data: userData } = await supabase.auth.getUser();
+    if (!userData.user) return { rows: sampleRows, live: false, status: "signed-out" };
+    const { data, error } = await supabase
+      .from("event_attendance")
+      .select("event_id,title,starts_at,slots,registered,attended")
+      .order("starts_at", { ascending: true });
+    if (error || !data || data.length === 0) return { rows: sampleRows, live: false, status: "no-events" };
+    return {
+      live: true,
+      status: "live",
+      rows: (data as AttendanceViewRow[]).map((r) => ({
+        id: r.event_id,
+        title: r.title,
+        date: r.starts_at.slice(0, 10),
+        slots: r.slots,
+        registered: r.registered,
+        attended: r.attended,
+      })),
+    };
+  } catch {
+    return { rows: sampleRows, live: false, status: "unconfigured" };
+  }
+}
+
+function sumRows(rows: AttendanceRow[]) {
+  return rows.reduce(
+    (acc, event) => ({
+      registered: acc.registered + event.registered,
+      attended: acc.attended + event.attended,
+    }),
+    { registered: 0, attended: 0 },
+  );
+}
 
 function formatEventDate(date: string) {
   return new Intl.DateTimeFormat("en-MY", {
@@ -29,14 +80,34 @@ function formatEventDate(date: string) {
   }).format(new Date(`${date}T00:00:00Z`));
 }
 
-export default function AttendancePage() {
+export default async function AttendancePage() {
+  const { rows: events, live, status } = await loadAttendance();
+  const recordedEvents = events.filter((event) => event.attended > 0);
+  const totals = sumRows(events);
+  const recordedTotals = sumRows(recordedEvents);
+  const showUpRate = recordedTotals.registered
+    ? Math.round((recordedTotals.attended / recordedTotals.registered) * 100)
+    : null;
+
   return (
     <div className="space-y-6">
       <header className="space-y-2">
         <h1 className="px-h text-sm md:text-lg">Registration vs attendance</h1>
         <p className="text-muted">
-          Compare sign-ups with check-ins. This report uses sample data.
+          Compare sign-ups with check-ins.{" "}
+          {live ? "Showing live data for your organisation." : "This report uses sample data."}
         </p>
+        {status === "signed-out" && (
+          <Link href="/login" className="px-btn px-btn-brand inline-block">
+            Sign in as organiser
+          </Link>
+        )}
+        {status === "no-events" && (
+          <p className="text-sm text-muted">
+            You are signed in, but no events belong to your organisation yet, so sample data is shown.
+          </p>
+        )}
+        {(status === "live" || status === "no-events") && <SignOutButton />}
       </header>
 
       <section className="grid grid-cols-2 gap-4 lg:grid-cols-4" aria-label="Attendance summary">
