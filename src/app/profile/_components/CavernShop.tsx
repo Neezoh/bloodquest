@@ -57,7 +57,7 @@ function Receipt({ purchase, onClose }: { purchase: Purchase; onClose?: () => vo
         <dt className="text-muted">Redeemed</dt>
         <dd className="text-right">{formatDate(purchase.at)}</dd>
         <dt className="text-muted">Cost</dt>
-        <dd className="text-right">{purchase.cost} pts</dd>
+        <dd className="text-right">{purchase.cost} XP</dd>
       </dl>
       <p className="mt-3 text-sm text-muted">Show this code at the partner counter.</p>
       {onClose && (
@@ -83,13 +83,13 @@ export default function CavernShop() {
       <div className="flex items-center justify-between gap-3">
         <Link href="/profile" className="px-btn px-btn-light px-3!">&larr; Hero</Link>
         <span className="px-h border-4 border-ink bg-gold px-3 py-2 text-[0.6rem] shadow-[4px_4px_0_#3a0f14]" aria-live="polite">
-          {spendable} pts
+          {spendable} XP
         </span>
       </div>
 
       <div>
         <h1 className="px-h text-sm md:text-lg">Cavern shop</h1>
-        <p className="mt-1 text-muted">Spend Quest Points on hero upgrades and partner rewards.</p>
+        <p className="mt-1 text-muted">Spend Quest XP on hero upgrades and partner rewards.</p>
       </div>
 
       <div className="grid grid-cols-2 gap-3 md:max-w-md" role="tablist">
@@ -128,7 +128,7 @@ export default function CavernShop() {
                         <div className="min-w-0 flex-1">
                           <h3 className="font-bold leading-tight">{item.name}</h3>
                           <p className="text-sm leading-tight text-muted">{item.blurb}</p>
-                          <p className="px-h mt-1 text-[0.5rem] text-brand">{owned ? "Owned" : `${item.cost} pts`}</p>
+                          <p className="px-h mt-1 text-[0.5rem] text-brand">{owned ? "Owned" : `${item.cost} XP`}</p>
                           <div className="mt-2">
                             {equipped ? (
                               <button
@@ -179,7 +179,7 @@ export default function CavernShop() {
                       <h2 className="font-bold leading-tight">{item.name}</h2>
                       <p className="text-sm text-muted">{item.partner}</p>
                     </div>
-                    <span className="px-h shrink-0 text-[0.55rem] text-brand">{item.cost} pts</span>
+                    <span className="px-h shrink-0 text-[0.55rem] text-brand">{item.cost} XP</span>
                   </div>
                   <p className="mt-2 text-sm">{item.description}</p>
                   {isConfirming ? (
@@ -206,7 +206,7 @@ export default function CavernShop() {
                       onClick={() => setConfirming(item.id)}
                       className="px-btn px-btn-gold mt-3 w-full px-2! text-[0.55rem]! disabled:cursor-not-allowed disabled:opacity-50"
                     >
-                      {need > 0 ? `Need ${need} more pts` : "Redeem"}
+                      {need > 0 ? `Need ${need} more XP` : "Redeem"}
                     </button>
                   )}
                 </li>

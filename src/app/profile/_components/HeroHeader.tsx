@@ -47,7 +47,7 @@ export default function HeroHeader({ name, stats }: { name: string; stats: HeroS
             </button>
             <Link href="/profile/shop" className="px-btn px-btn-gold flex-col gap-1 py-1!">
               <span>Cavern shop</span>
-              <span className="text-[0.55rem]">{spendable} pts</span>
+              <span className="text-[0.55rem]">{spendable} XP</span>
             </Link>
           </div>
         </div>
