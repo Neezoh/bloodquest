@@ -205,7 +205,6 @@ export default function CavernShop() {
       )}
 
       <footer className="space-y-3 border-t-4 border-dashed border-muted pt-4 text-sm text-muted">
-        <p>Spending points never lowers your LEVEL or DONATIONS. Sample rewards only.</p>
         <button
           type="button"
           onClick={() => {
