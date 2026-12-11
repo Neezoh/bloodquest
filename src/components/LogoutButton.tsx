@@ -26,18 +26,18 @@ export default function LogoutButton() {
   return (
     <button
       type="button"
-      aria-label="Sign out"
-      title="Sign out"
+      title="Log out and return to the sign-in page"
       onClick={async () => {
         await createClient().auth.signOut();
-        router.push("/");
+        router.push("/login");
         router.refresh();
       }}
-      className="flex size-11 shrink-0 items-center justify-center border-4 border-ink bg-white text-ink shadow-[3px_3px_0_#3a0f14]"
+      className="px-h flex min-h-11 shrink-0 items-center gap-2 border-4 border-ink bg-white px-3 text-[0.55rem] text-ink shadow-[3px_3px_0_#3a0f14]"
     >
-      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="square" strokeLinejoin="miter" className="crisp" aria-hidden>
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="square" strokeLinejoin="miter" className="crisp" aria-hidden>
         <path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9" />
       </svg>
+      Log out
     </button>
   );
 }

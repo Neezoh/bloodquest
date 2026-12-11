@@ -11,10 +11,11 @@ export default function SignOutButton() {
       className="px-btn"
       onClick={async () => {
         await createClient().auth.signOut();
+        router.push("/login");
         router.refresh();
       }}
     >
-      Sign out
+      Log out
     </button>
   );
 }
