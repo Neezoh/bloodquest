@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import PixelDrop from "@/components/PixelDrop";
+import AlertBell from "@/components/reminders/AlertBell";
 import TabMascot from "@/components/TabMascot";
 
 const tabs = [
@@ -24,11 +25,11 @@ function Icon({ d }: { d: string }) {
   );
 }
 
-function Brand({ size }: { size: number }) {
+function Brand({ size, compact = false }: { size: number; compact?: boolean }) {
   return (
     <Link href="/" className="flex items-center gap-3">
       <PixelDrop size={size} />
-      <span className="px-h text-sm text-maroon md:text-base">BloodQuest</span>
+      <span className={`px-h text-sm text-maroon ${compact ? "" : "md:text-base"}`}>BloodQuest</span>
     </Link>
   );
 }
@@ -42,8 +43,9 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
     <div className="min-h-screen lg:flex">
       {/* Laptop: side menu */}
       <aside className="hidden border-r-4 border-ink bg-white lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-72 lg:flex-col lg:gap-3 lg:p-5">
-        <div className="mb-6">
-          <Brand size={36} />
+        <div className="mb-6 flex items-center justify-between gap-2">
+          <Brand size={36} compact />
+          <AlertBell />
         </div>
         {[...tabs, ...sideOnly].map((t) => (
           <Link
@@ -67,6 +69,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         {/* Phone: top brand bar */}
         <header className="flex items-center justify-between border-b-4 border-ink bg-white px-4 py-3 lg:hidden">
           <Brand size={28} />
+          <AlertBell />
         </header>
         <main className="mx-auto max-w-5xl p-4 pb-32 md:p-8 lg:pb-8">{children}</main>
       </div>
