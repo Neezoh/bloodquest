@@ -46,7 +46,22 @@ export type Database = {
         Relationships: [];
       };
     };
-    Views: { [_ in never]: never };
+    Views: {
+      // supabase/migrations/0003_attendance.sql
+      event_attendance: {
+        Row: {
+          event_id: string;
+          organisation_id: string;
+          title: string;
+          location: string | null;
+          starts_at: string;
+          slots: number;
+          registered: number;
+          attended: number;
+        };
+        Relationships: [];
+      };
+    };
     Functions: { [_ in never]: never };
     Enums: { [_ in never]: never };
     CompositeTypes: { [_ in never]: never };
