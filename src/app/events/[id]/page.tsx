@@ -7,22 +7,53 @@ async function EventDetail({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const event = events.find((e) => e.id === id);
   if (!event) notFound();
+  const left = event.slots - event.registered;
+  const capacity = Math.min(100, Math.round((event.registered / event.slots) * 100));
+  const completed = event.attended > 0;
+
   return (
-    <div className="px-card space-y-4 p-6">
-      <p className="px-h text-[0.6rem] text-brand">{new Date(event.date).toDateString()}</p>
-      <h1 className="text-3xl font-bold leading-tight">{event.title}</h1>
-      <p className="text-muted">{event.location} · {event.organiser}</p>
-      <div className="grid grid-cols-2 gap-3 md:max-w-sm">
-        <div className="border-4 border-ink p-3">
+    <div className="px-card space-y-5 p-5 md:p-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="px-h text-[0.6rem] text-brand">
+          {new Date(event.date).toLocaleDateString("en-MY", { dateStyle: "long" })}
+        </p>
+        <span className={`px-h border-2 border-ink px-2 py-1 text-[0.45rem] ${completed ? "bg-blush" : "bg-gold"}`}>
+          {completed ? "Quest completed" : "Quest available"}
+        </span>
+      </div>
+      <h1 className="text-3xl font-bold leading-tight md:text-4xl">{event.title}</h1>
+      <p className="text-lg text-muted">{event.location} · {event.organiser}</p>
+      <div className="grid grid-cols-2 gap-3 md:max-w-lg">
+        <div className="border-4 border-ink bg-white p-3">
           <p className="px-h text-[0.5rem] text-muted">Slots left</p>
-          <p className="px-h mt-1 text-base">{event.slots - event.registered}</p>
+          <p className="px-h mt-2 text-base md:text-xl">{left}</p>
         </div>
         <div className="border-4 border-ink bg-gold p-3">
           <p className="px-h text-[0.5rem]">Reward</p>
-          <p className="px-h mt-1 text-base">+1 XP</p>
+          <p className="px-h mt-2 text-base md:text-xl">+1 XP</p>
         </div>
       </div>
-      <Link href={`/events/${event.id}/register`} className="px-btn px-btn-brand">Accept quest</Link>
+      <div>
+        <div className="mb-2 flex items-center justify-between text-sm">
+          <span className="text-muted">{event.registered} of {event.slots} heroes registered</span>
+          <span className="px-h text-[0.5rem] text-maroon">{capacity}% full</span>
+        </div>
+        <div
+          className="h-4 border-4 border-ink bg-blush"
+          role="progressbar"
+          aria-label={`${capacity}% of quest slots registered`}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={capacity}
+        >
+          <div className="h-full bg-brand" style={{ width: `${capacity}%` }} />
+        </div>
+      </div>
+      {completed ? (
+        <Link href="/events" className="px-btn px-btn-light">Back to quest board</Link>
+      ) : (
+        <Link href={`/events/${event.id}/register`} className="px-btn px-btn-brand">Accept quest</Link>
+      )}
     </div>
   );
 }
