@@ -2,7 +2,7 @@
 // Swap this one module for Supabase later; components only use useHero() and the actions below.
 //
 // Points are derived, never stored as a balance:
-//   earned    = donations * POINTS_PER_DONATION
+//   earned    = donations * POINTS_PER_DONATION + DEMO_BONUS_POINTS
 //   spendable = earned - sum of purchase costs
 // LEVEL and DONATIONS come from donor data and are never written here, so spending cannot lower them.
 import { useSyncExternalStore } from "react";
@@ -11,6 +11,8 @@ import { DEFAULT_HERO_ID, findHero, isUnlocked } from "./heroes";
 import { findItem, type CosmeticKind, type ShopItem } from "./shop";
 
 export const POINTS_PER_DONATION = 100;
+/** Extra starting balance so demos can try more of the shop. Set to 0 for real use. */
+export const DEMO_BONUS_POINTS = 200;
 
 export type Purchase = { id: string; itemId: string; cost: number; code?: string; at: string };
 
@@ -74,7 +76,7 @@ function subscribe(listener: () => void) {
 }
 
 export function earnedPoints(donations = donor.donations) {
-  return donations * POINTS_PER_DONATION;
+  return donations * POINTS_PER_DONATION + DEMO_BONUS_POINTS;
 }
 
 export function spendablePoints(state: HeroState) {
