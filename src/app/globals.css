@@ -91,5 +91,26 @@ body {
 }
 .px-input:focus { border-color: var(--color-brand); }
 
+/* Sign-in "title screen": muted red checkerboard with a soft vignette (not as loud as brand red) */
+.px-title-bg {
+  background-color: #9b2b37;
+  background-image:
+    radial-gradient(ellipse at 50% 30%, rgba(255, 255, 255, 0.1), rgba(0, 0, 0, 0.3) 85%),
+    linear-gradient(45deg, #912633 25%, transparent 25%, transparent 75%, #912633 75%),
+    linear-gradient(45deg, #912633 25%, transparent 25%, transparent 75%, #912633 75%);
+  background-size: 100% 100%, 16px 16px, 16px 16px;
+  background-position: 0 0, 0 0, 8px 8px;
+  image-rendering: pixelated;
+}
+
+/* Hard on/off blink and a stepped bob, both switched off for people who prefer reduced motion */
+@keyframes px-blink { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
+@keyframes px-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+.px-blink { animation: px-blink 1.1s steps(1) infinite; }
+.px-bob { animation: px-bob 2.4s steps(3) infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .px-blink, .px-bob { animation: none; }
+}
+
 /* Pixel-perfect SVG rendering (mascot styles live in src/components/mascot.css) */
 .crisp { shape-rendering: crispEdges; image-rendering: pixelated; }
