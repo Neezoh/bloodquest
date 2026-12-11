@@ -1,24 +1,19 @@
-import PixelDrop from "@/components/PixelDrop";
+// Owner: Grace. Hero page.
 import { donor } from "@/lib/sample-data";
+import HeroHeader from "./_components/HeroHeader";
+import PointsValue from "./_components/PointsValue";
 
 export default function ProfilePage() {
-  const rows = [
+  const rows: [string, React.ReactNode][] = [
     ["Class", `Type ${donor.bloodType}`],
     ["Donations", String(donor.donations)],
     ["Level", String(donor.level)],
     ["Last quest", donor.lastDonation],
+    ["Quest pts", <PointsValue key="pts" />],
   ];
   return (
     <div className="space-y-5">
-      <div className="px-card flex items-center gap-5 p-5">
-        <div className="flex size-20 items-center justify-center border-4 border-ink bg-blush">
-          <PixelDrop size={44} />
-        </div>
-        <div>
-          <h1 className="px-h text-xs md:text-base">{donor.name}</h1>
-          <p className="px-h mt-2 text-[0.6rem] text-brand">LVL {donor.level} donor</p>
-        </div>
-      </div>
+      <HeroHeader name={donor.name} stats={{ level: donor.level, donations: donor.donations }} />
       <dl className="px-card divide-y-4 divide-ink">
         {rows.map(([k, v]) => (
           <div key={k} className="flex items-center justify-between p-4">
