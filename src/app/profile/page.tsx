@@ -2,6 +2,7 @@
 import { donor } from "@/lib/sample-data";
 import HeroHeader from "./_components/HeroHeader";
 import PointsValue from "./_components/PointsValue";
+import XpBar from "./_components/XpBar";
 
 export default function ProfilePage() {
   const rows: [string, React.ReactNode][] = [
@@ -14,6 +15,7 @@ export default function ProfilePage() {
   return (
     <div className="space-y-5">
       <HeroHeader name={donor.name} stats={{ level: donor.level, donations: donor.donations }} />
+      <XpBar level={donor.level} donations={donor.donations} nextLevelAt={donor.nextLevelAt} />
       <dl className="px-card divide-y-4 divide-ink">
         {rows.map(([k, v]) => (
           <div key={k} className="flex items-center justify-between p-4">
