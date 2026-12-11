@@ -33,12 +33,32 @@ function Icon({ d }: { d: string }) {
   );
 }
 
-function Brand({ size, compact = false }: { size: number; compact?: boolean }) {
+function Brand({ size, href, compact = false }: { size: number; href: string; compact?: boolean }) {
   return (
-    <Link href="/" className="flex items-center gap-3">
+    <Link href={href} className="flex items-center gap-3">
       <PixelDrop size={size} />
-      <span className={`px-h text-sm text-maroon ${compact ? "" : "md:text-base"}`}>BloodQuest</span>
+      {/* One size smaller on phones under 380px so the Log out button still fits beside it. */}
+      <span className={`px-h text-sm text-maroon ${compact ? "" : "max-[379px]:text-xs md:text-base"}`}>BloodQuest</span>
     </Link>
+  );
+}
+
+// "Organiser mode" indicator shown only to signed-in organisers.
+// pill: sits in the empty space of the header between the logo and the bell (and under the logo in the side menu).
+// strip: full-width bar under the header, for phones too narrow to fit the pill in the header row.
+function OrganiserBadge({ variant }: { variant: "pill" | "strip" }) {
+  const base = "px-h items-center justify-center gap-1.5 whitespace-nowrap bg-brand text-[0.5rem] text-white";
+  const look =
+    variant === "pill"
+      ? "inline-flex border-2 border-ink px-2 py-1 shadow-[2px_2px_0_#3a0f14]"
+      : "flex border-b-4 border-ink px-4 py-1";
+  return (
+    <span className={`${base} ${look}`}>
+      <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="square" className="crisp" aria-hidden>
+        <path d="M4 20V10M10 20V4M16 20v-7M22 20H2" />
+      </svg>
+      Organiser mode
+    </span>
   );
 }
 
@@ -47,27 +67,34 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const role = useRole();
   // /dashboard is organiser-only (the proxy enforces it), so show the organiser menu there straight away.
   const isOrganiser = role === "organiser" || (role === "loading" && pathname.startsWith("/dashboard"));
+  const signedIn = role === "donor" || role === "organiser";
+  const home = isOrganiser ? "/dashboard" : "/";
   const menu: { href: string; label: string; short?: string; icon: string }[] = isOrganiser ? organiserTabs : tabs;
   const exact = (href: string) => href === "/" || href === "/dashboard";
   const active = (href: string) => (exact(href) ? pathname === href : pathname.startsWith(href));
   const activeTab = Math.max(0, menu.findIndex((t) => active(t.href)));
 
   return (
-    <div className="min-h-screen lg:flex">
+    // Organisers get a cooler page background than the donors' pink pixel pattern.
+    <div className={`min-h-screen lg:flex ${isOrganiser ? "bg-slate-100" : ""}`}>
       {/* Laptop: side menu */}
       <aside className="hidden border-r-4 border-ink bg-white lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-72 lg:flex-col lg:gap-3 lg:p-5">
-        <div className="mb-6 flex items-center justify-between gap-2">
-          <Brand size={36} compact />
-          <div className="flex items-center gap-2">
-            <AlertBell />
+        <div className="flex items-center justify-between gap-2">
+          <Brand size={36} href={home} compact />
+          <AlertBell />
+        </div>
+        {/* The side menu is too narrow for Log out beside the bell, so it sits right under it. */}
+        {signedIn && (
+          <div className="flex justify-end">
             <LogoutButton />
           </div>
-        </div>
-        {isOrganiser && (
-          <p className="px-h -mt-3 mb-2 border-2 border-ink bg-brand px-2 py-1 text-center text-[0.5rem] text-white">
-            Organiser mode
-          </p>
         )}
+        {isOrganiser && (
+          <div className="flex justify-center">
+            <OrganiserBadge variant="pill" />
+          </div>
+        )}
+        <div className="mb-3" />
         {menu.map((t) => (
           <Link
             key={t.href}
@@ -88,17 +115,23 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
 
       <div className="flex-1">
         {/* Phone: top brand bar */}
-        <header className="flex items-center justify-between border-b-4 border-ink bg-white px-4 py-3 lg:hidden">
-          <Brand size={28} />
+        <header className="flex items-center justify-between gap-2 border-b-4 border-ink bg-white px-4 py-3 lg:hidden">
+          <Brand size={28} href={home} />
+          {isOrganiser && (
+            <div className="hidden min-[560px]:block">
+              <OrganiserBadge variant="pill" />
+            </div>
+          )}
           <div className="flex items-center gap-2">
             <AlertBell />
-            <LogoutButton />
+            {signedIn && <LogoutButton />}
           </div>
         </header>
+        {/* Narrow phones have no room in the header row, so the indicator goes just below it. */}
         {isOrganiser && (
-          <p className="px-h border-b-4 border-ink bg-brand px-4 py-1 text-center text-[0.5rem] text-white lg:hidden">
-            Organiser mode
-          </p>
+          <div className="min-[560px]:hidden lg:hidden">
+            <OrganiserBadge variant="strip" />
+          </div>
         )}
         <main className="mx-auto max-w-5xl p-4 pb-32 md:p-8 lg:pb-8">{children}</main>
       </div>

@@ -1,8 +1,10 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-// Keeps the Supabase sign-in session fresh. Server Components can't write cookies,
-// so the refreshed session is written here, before the page renders.
+// Keeps the Supabase sign-in session fresh and keeps the two sides of the app apart:
+//   /dashboard  organisers only (signed out goes to /login, donors go home)
+//   /           organisers are sent to their own home, /dashboard
+// Server Components can't write cookies, so the refreshed session is written here, before the page renders.
 export async function proxy(request: NextRequest) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -20,25 +22,28 @@ export async function proxy(request: NextRequest) {
     },
   });
   const { data: userData } = await supabase.auth.getUser();
+  const path = request.nextUrl.pathname;
 
-  // Organiser HQ is for organisation members only.
-  if (request.nextUrl.pathname.startsWith("/dashboard")) {
-    let allowed = false;
-    if (userData.user) {
-      // RLS only returns the signed-in user's own membership rows.
-      const { data: memberships } = await supabase.from("organisation_members").select("profile_id").limit(1);
-      allowed = Boolean(memberships && memberships.length > 0);
-    }
-    if (!allowed) {
-      const redirect = NextResponse.redirect(new URL(userData.user ? "/" : "/login", request.url));
-      // Keep any refreshed session cookies on the redirect.
-      response.cookies.getAll().forEach((cookie) => redirect.cookies.set(cookie));
-      return redirect;
-    }
+  const redirectTo = (target: string) => {
+    const redirect = NextResponse.redirect(new URL(target, request.url));
+    // Keep any refreshed session cookies on the redirect.
+    response.cookies.getAll().forEach((cookie) => redirect.cookies.set(cookie));
+    return redirect;
+  };
+
+  const needsRole = path.startsWith("/dashboard") || path === "/";
+  if (needsRole && userData.user) {
+    // RLS only returns the signed-in user's own membership rows.
+    const { data: memberships } = await supabase.from("organisation_members").select("profile_id").limit(1);
+    const isOrganiser = Boolean(memberships && memberships.length > 0);
+    if (path === "/" && isOrganiser) return redirectTo("/dashboard");
+    if (path.startsWith("/dashboard") && !isOrganiser) return redirectTo("/");
+  } else if (path.startsWith("/dashboard")) {
+    return redirectTo("/login");
   }
   return response;
 }
 
 export const config = {
-  matcher: ["/login", "/dashboard/:path*"],
+  matcher: ["/", "/login", "/dashboard/:path*"],
 };
