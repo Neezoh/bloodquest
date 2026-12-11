@@ -1,4 +1,6 @@
 // Owner: Nufah. Buyer UI: registration vs attendance.
+import Link from "next/link";
+import SignOutButton from "./SignOutButton";
 import { events as sampleEvents } from "@/lib/sample-data";
 import { createClient } from "@/lib/supabase/server";
 
@@ -27,19 +29,24 @@ const sampleRows: AttendanceRow[] = sampleEvents.map(({ id, title, date, slots, 
 
 // Live data when Supabase is configured and the signed-in user organises events;
 // otherwise (no env, not signed in, no events, query error) show the sample data.
-async function loadAttendance(): Promise<{ rows: AttendanceRow[]; live: boolean }> {
+type Status = "unconfigured" | "signed-out" | "no-events" | "live";
+
+async function loadAttendance(): Promise<{ rows: AttendanceRow[]; live: boolean; status: Status }> {
   if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) {
-    return { rows: sampleRows, live: false };
+    return { rows: sampleRows, live: false, status: "unconfigured" };
   }
   try {
     const supabase = await createClient();
+    const { data: userData } = await supabase.auth.getUser();
+    if (!userData.user) return { rows: sampleRows, live: false, status: "signed-out" };
     const { data, error } = await supabase
       .from("event_attendance")
       .select("event_id,title,starts_at,slots,registered,attended")
       .order("starts_at", { ascending: true });
-    if (error || !data || data.length === 0) return { rows: sampleRows, live: false };
+    if (error || !data || data.length === 0) return { rows: sampleRows, live: false, status: "no-events" };
     return {
       live: true,
+      status: "live",
       rows: (data as AttendanceViewRow[]).map((r) => ({
         id: r.event_id,
         title: r.title,
@@ -50,7 +57,7 @@ async function loadAttendance(): Promise<{ rows: AttendanceRow[]; live: boolean 
       })),
     };
   } catch {
-    return { rows: sampleRows, live: false };
+    return { rows: sampleRows, live: false, status: "unconfigured" };
   }
 }
 
@@ -74,7 +81,7 @@ function formatEventDate(date: string) {
 }
 
 export default async function AttendancePage() {
-  const { rows: events, live } = await loadAttendance();
+  const { rows: events, live, status } = await loadAttendance();
   const recordedEvents = events.filter((event) => event.attended > 0);
   const totals = sumRows(events);
   const recordedTotals = sumRows(recordedEvents);
@@ -90,6 +97,17 @@ export default async function AttendancePage() {
           Compare sign-ups with check-ins.{" "}
           {live ? "Showing live data for your organisation." : "This report uses sample data."}
         </p>
+        {status === "signed-out" && (
+          <Link href="/login" className="px-btn px-btn-brand inline-block">
+            Sign in as organiser
+          </Link>
+        )}
+        {status === "no-events" && (
+          <p className="text-sm text-muted">
+            You are signed in, but no events belong to your organisation yet, so sample data is shown.
+          </p>
+        )}
+        {(status === "live" || status === "no-events") && <SignOutButton />}
       </header>
 
       <section className="grid grid-cols-2 gap-4 lg:grid-cols-4" aria-label="Attendance summary">
