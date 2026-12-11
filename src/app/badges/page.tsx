@@ -3,23 +3,63 @@ import { badges } from "@/lib/sample-data";
 
 export default function BadgesPage() {
   const earned = badges.filter((b) => b.earned).length;
+  const progress = badges.length === 0 ? 0 : Math.round((earned / badges.length) * 100);
+
   return (
-    <div className="space-y-5">
-      <div className="flex items-end justify-between">
-        <h1 className="px-h text-sm md:text-lg">Badges</h1>
-        <span className="px-h text-[0.6rem] text-muted">{earned}/{badges.length} unlocked</span>
-      </div>
-      <div className="grid grid-cols-2 gap-5 md:grid-cols-3 lg:grid-cols-4">
-        {badges.map((b) => (
-          <div key={b.id} className={`px-card p-4 text-center ${b.earned ? "" : "opacity-60 grayscale"}`}>
-            <div className={`mx-auto mb-3 flex size-20 items-center justify-center border-4 border-ink ${b.earned ? "bg-gold" : "bg-blush"}`}>
-              <PixelDrop size={40} dim={!b.earned} />
-            </div>
-            <h2 className="px-h text-[0.6rem] leading-relaxed">{b.name}</h2>
-            <p className="mt-2 text-sm text-muted">{b.earned ? b.description : "???"}</p>
-          </div>
-        ))}
-      </div>
+    <div className="space-y-6">
+      <header className="space-y-2">
+        <h1 className="px-h text-sm md:text-lg">Badge collection</h1>
+        <p className="text-muted">Every quest brings you closer to your next badge.</p>
+      </header>
+
+      <section className="px-card space-y-3 p-4" aria-label="Badge progress">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="px-h text-[0.55rem]">Your progress</h2>
+          <p className="px-h text-[0.55rem] text-maroon">
+            {earned} of {badges.length} unlocked
+          </p>
+        </div>
+        <div
+          className="px-bar grid-cols-6"
+          role="progressbar"
+          aria-label="Badges unlocked"
+          aria-valuemin={0}
+          aria-valuemax={badges.length}
+          aria-valuenow={earned}
+          aria-valuetext={`${earned} of ${badges.length} badges unlocked`}
+        >
+          {badges.map((badge) => (
+            <span key={badge.id} data-on={badge.earned ? "" : undefined} />
+          ))}
+        </div>
+        <p className="text-sm text-muted">{progress}% of your collection complete</p>
+      </section>
+
+      <section aria-labelledby="collection-heading" className="space-y-4">
+        <h2 id="collection-heading" className="px-h text-[0.65rem]">
+          All badges
+        </h2>
+        <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
+          {badges.map((badge) => (
+            <article key={badge.id} className="px-card flex flex-col items-center p-4 text-center">
+              <span
+                className={`px-h mb-3 text-[0.45rem] ${badge.earned ? "text-maroon" : "text-muted"}`}
+              >
+                {badge.earned ? "Unlocked" : "Locked"}
+              </span>
+              <div
+                className={`mb-3 flex size-20 items-center justify-center border-4 border-ink ${
+                  badge.earned ? "bg-gold" : "bg-blush"
+                }`}
+              >
+                <PixelDrop size={40} dim={!badge.earned} />
+              </div>
+              <h3 className="px-h text-[0.55rem] leading-relaxed">{badge.name}</h3>
+              <p className="mt-2 text-sm text-muted">{badge.description}</p>
+            </article>
+          ))}
+        </div>
+      </section>
     </div>
   );
 }
