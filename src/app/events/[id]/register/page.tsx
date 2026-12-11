@@ -2,14 +2,14 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useState } from "react";
 import PixelDrop from "@/components/PixelDrop";
 import { events } from "@/lib/sample-data";
+import { acceptQuest, useReminders } from "@/lib/reminders/store";
 
 export default function RegisterPage() {
   const { id } = useParams<{ id: string }>();
   const event = events.find((e) => e.id === id);
-  const [done, setDone] = useState(false);
+  const done = useReminders().accepted.includes(id);
   if (!event) return <p>Event not found.</p>;
 
   if (done)
@@ -26,12 +26,12 @@ export default function RegisterPage() {
     <form
       onSubmit={(e) => {
         e.preventDefault();
-        setDone(true);
+        acceptQuest(event.id);
       }}
       className="px-card space-y-5 p-6"
     >
       <h1 className="px-h text-xs leading-relaxed md:text-sm">Join: {event.title}</h1>
-      <p className="border-l-4 border-gold pl-3 text-muted">Prototype only: nothing is saved. Do not enter real personal data.</p>
+      <p className="border-l-4 border-gold pl-3 text-muted">Prototype only: this browser remembers the quest you accept, not your name or blood type. Do not enter real personal data.</p>
       <label className="block">
         <span className="px-h text-[0.6rem]">Hero name</span>
         <input required className="px-input mt-2" />
