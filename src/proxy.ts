@@ -4,6 +4,7 @@ import { NextResponse, type NextRequest } from "next/server";
 // Keeps the Supabase sign-in session fresh and keeps the two sides of the app apart:
 //   /dashboard  organisers only (signed out goes to /login, donors go home)
 //   /           the start of the app: signed out goes to /login, organisers are sent to /dashboard
+//   /login      signed in goes straight to their home (organiser: /dashboard, donor: /). To switch accounts, log out first.
 // Server Components can't write cookies, so the refreshed session is written here, before the page renders.
 export async function proxy(request: NextRequest) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -31,11 +32,12 @@ export async function proxy(request: NextRequest) {
     return redirect;
   };
 
-  const needsRole = path.startsWith("/dashboard") || path === "/";
+  const needsRole = path.startsWith("/dashboard") || path === "/" || path === "/login";
   if (needsRole && userData.user) {
     // RLS only returns the signed-in user's own membership rows.
     const { data: memberships } = await supabase.from("organisation_members").select("profile_id").limit(1);
     const isOrganiser = Boolean(memberships && memberships.length > 0);
+    if (path === "/login") return redirectTo(isOrganiser ? "/dashboard" : "/");
     if (path === "/" && isOrganiser) return redirectTo("/dashboard");
     if (path.startsWith("/dashboard") && !isOrganiser) return redirectTo("/");
   } else if (path === "/" || path.startsWith("/dashboard")) {
