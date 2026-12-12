@@ -6,6 +6,7 @@
 //   spendable = earned - sum of purchase costs
 // LEVEL and DONATIONS come from donor data and are never written here, so spending cannot lower them.
 import { useSyncExternalStore } from "react";
+import { firstTimerBonus, useFirstTimerBonus } from "@/lib/first-timer/store";
 import { donor } from "@/lib/sample-data";
 import { DEFAULT_HERO_ID, findHero, isUnlocked } from "./heroes";
 import { findItem, type CosmeticKind, type ShopItem } from "./shop";
@@ -75,18 +76,20 @@ function subscribe(listener: () => void) {
   };
 }
 
-export function earnedPoints(donations = donor.donations) {
-  return donations * POINTS_PER_DONATION + DEMO_BONUS_POINTS;
+/** `extra` is the one-time First-Timer Quest bonus (see src/lib/first-timer/store.ts). */
+export function earnedPoints(extra = 0, donations = donor.donations) {
+  return donations * POINTS_PER_DONATION + DEMO_BONUS_POINTS + extra;
 }
 
-export function spendablePoints(state: HeroState) {
+export function spendablePoints(state: HeroState, extra = 0) {
   const spent = state.purchases.reduce((sum, p) => sum + p.cost, 0);
-  return Math.max(0, earnedPoints() - spent);
+  return Math.max(0, earnedPoints(extra) - spent);
 }
 
 export function useHero() {
   const state = useSyncExternalStore(subscribe, read, () => DEFAULT_STATE);
-  return { state, earned: earnedPoints(), spendable: spendablePoints(state) };
+  const extra = useFirstTimerBonus();
+  return { state, earned: earnedPoints(extra), spendable: spendablePoints(state, extra) };
 }
 
 // ---- actions ----
@@ -110,7 +113,7 @@ export type BuyResult = { ok: true; purchase: Purchase } | { ok: false; error: s
 export function buy(item: ShopItem): BuyResult {
   const state = read();
   if (item.category === "upgrade" && state.owned.includes(item.id)) return { ok: false, error: "Already owned" };
-  if (spendablePoints(state) < item.cost) return { ok: false, error: "Not enough points" };
+  if (spendablePoints(state, firstTimerBonus()) < item.cost) return { ok: false, error: "Not enough points" };
 
   const purchase: Purchase = {
     id: crypto.randomUUID(),

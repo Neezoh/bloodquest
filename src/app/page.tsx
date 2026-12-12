@@ -1,5 +1,6 @@
 import Link from "next/link";
 import EventCard from "@/components/EventCard";
+import FirstTimerBanner from "@/app/first-timer/_components/FirstTimerBanner";
 import PixelDrop from "@/components/PixelDrop";
 import { donor, events } from "@/lib/sample-data";
 
@@ -27,6 +28,8 @@ export default function Home() {
 
         <Link href="/events" className="px-btn px-btn-light mt-6">Start a quest</Link>
       </section>
+
+      <FirstTimerBanner />
 
       <section>
         <h2 className="px-h mb-4 text-xs md:text-sm">Available quests</h2>
