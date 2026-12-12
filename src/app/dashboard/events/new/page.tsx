@@ -12,6 +12,54 @@ function getLocalDate() {
   return `${date.getFullYear()}-${month}-${day}`;
 }
 
+function toLocalDate(date: Date) {
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${date.getFullYear()}-${month}-${day}`;
+}
+
+function addDays(date: string, days: number) {
+  const d = new Date(`${date}T00:00:00`);
+  d.setDate(d.getDate() + days);
+  return toLocalDate(d);
+}
+
+// The next occurrence of a weekday (0 = Sunday ... 6 = Saturday), never today.
+function nextWeekday(weekday: number) {
+  const d = new Date();
+  d.setHours(0, 0, 0, 0);
+  d.setDate(d.getDate() + (((weekday - d.getDay() + 7) % 7) || 7));
+  return toLocalDate(d);
+}
+
+// One-tap answers for the common choices, so organisers type as little as possible.
+const DATE_PRESETS = [
+  { label: "Next Saturday", get: () => nextWeekday(6) },
+  { label: "Next Sunday", get: () => nextWeekday(0) },
+  { label: "In 2 weeks", get: () => addDays(getLocalDate(), 14) },
+];
+const TIME_PRESETS = [
+  { label: "9 am - 1 pm", start: "09:00", end: "13:00" },
+  { label: "10 am - 4 pm", start: "10:00", end: "16:00" },
+  { label: "2 pm - 6 pm", start: "14:00", end: "18:00" },
+];
+const SLOT_PRESETS = [50, 100, 150, 200];
+
+function Chip({ active, onClick, children }: { active: boolean; onClick: () => void; children: React.ReactNode }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-pressed={active}
+      className={`px-h min-h-11 border-4 border-ink px-3 text-[0.5rem] ${
+        active ? "bg-brand text-white shadow-[3px_3px_0_#3a0f14]" : "bg-white text-ink"
+      }`}
+    >
+      {children}
+    </button>
+  );
+}
+
 function formatDate(date: string) {
   return new Date(`${date}T00:00:00`).toLocaleDateString("en-MY", {
     day: "numeric",
@@ -35,6 +83,27 @@ export default function CreateEventPage() {
   const [success, setSuccess] = useState("");
   const [isLoading, setIsLoading] = useState(supabaseConfigured);
   const [isSaving, setIsSaving] = useState(false);
+  // Fields that quick-pick buttons and prefill can set (the rest stay plain uncontrolled inputs).
+  const [organiser, setOrganiser] = useState("");
+  const [date, setDate] = useState("");
+  const [deadline, setDeadline] = useState("");
+  const [deadlineEdited, setDeadlineEdited] = useState(false);
+  const [startTime, setStartTime] = useState("");
+  const [endTime, setEndTime] = useState("");
+  const [slots, setSlots] = useState("");
+  const [contactName, setContactName] = useState("");
+  const [contactEmail, setContactEmail] = useState("");
+  const [formKey, setFormKey] = useState(0);
+
+  // Choosing the drive date also suggests a registration deadline 2 days before (never in the past).
+  function chooseDate(next: string) {
+    setDate(next);
+    if (next && !deadlineEdited) {
+      const suggested = addDays(next, -2);
+      const today = getLocalDate();
+      setDeadline(suggested < today ? today : suggested);
+    }
+  }
 
   useEffect(() => {
     if (!supabaseConfigured) return;
@@ -85,6 +154,35 @@ export default function CreateEventPage() {
     };
   }, [supabaseConfigured]);
 
+  // Prefill what we already know about the signed-in organiser: their organisation and contact details.
+  useEffect(() => {
+    if (!supabaseConfigured) return;
+    let active = true;
+    (async () => {
+      try {
+        const supabase = createClient();
+        const { data: { session } } = await supabase.auth.getSession();
+        const user = session?.user;
+        if (!user || !active) return;
+        setContactEmail((current) => current || user.email || "");
+        const [{ data: profile }, { data: member }] = await Promise.all([
+          supabase.from("profiles").select("nickname").eq("id", user.id).maybeSingle(),
+          supabase.from("organisation_members").select("organisation_id").limit(1).maybeSingle(),
+        ]);
+        if (active && profile?.nickname) setContactName((current) => current || profile.nickname || "");
+        if (member) {
+          const { data: org } = await supabase.from("organisations").select("name").eq("id", member.organisation_id).maybeSingle();
+          if (active && org?.name) setOrganiser((current) => current || org.name);
+        }
+      } catch {
+        // Prefill is a convenience: the organiser can always type the details instead.
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [supabaseConfigured]);
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
@@ -92,8 +190,7 @@ export default function CreateEventPage() {
     setSuccess("");
     setSaveError("");
 
-    const form = event.currentTarget;
-    const formData = new FormData(form);
+    const formData = new FormData(event.currentTarget);
     const readText = (field: string) => {
       const value = formData.get(field);
       return typeof value === "string" ? value.trim() : "";
@@ -193,7 +290,14 @@ export default function CreateEventPage() {
         [...drives, drive].sort((a, b) => a.drive_date.localeCompare(b.drive_date)),
       );
       setSuccess(`${title} was saved to Supabase.`);
-      form.reset();
+      // Start a fresh form but keep the organisation and contact details for the next drive.
+      setDate("");
+      setDeadline("");
+      setDeadlineEdited(false);
+      setStartTime("");
+      setEndTime("");
+      setSlots("");
+      setFormKey((k) => k + 1);
     } catch (caught) {
       const detail = caught instanceof Error ? caught.message : "Unexpected error.";
       setSaveError(`Could not connect to Supabase: ${detail}`);
@@ -238,7 +342,12 @@ export default function CreateEventPage() {
         </p>
       )}
 
-      <form onSubmit={handleSubmit} className="px-card space-y-8 p-5 md:p-7">
+      <form key={formKey} onSubmit={handleSubmit} className="px-card space-y-8 p-5 md:p-7">
+        <p className="border-l-4 border-gold pl-3 text-sm text-muted">
+          Quick start: your organisation and contact details are filled in for you, and common dates, times and slot
+          counts are one tap. Required fields are marked *.
+        </p>
+
         <section className="space-y-4">
           <h2 className="px-h border-b-4 border-ink pb-2 text-[0.65rem] text-maroon">Drive details</h2>
           <div className="grid gap-4 md:grid-cols-2">
@@ -248,47 +357,108 @@ export default function CreateEventPage() {
             </label>
             <label className="block">
               <span className="px-h text-[0.55rem]">Organising organisation *</span>
-              <input name="organiser" required maxLength={100} className="px-input mt-2" placeholder="Organisation or event host" />
-            </label>
-            <label className="block md:col-span-2">
-              <span className="px-h text-[0.55rem]">About this drive</span>
-              <textarea
-                name="description"
-                maxLength={1000}
-                className="px-input mt-2 min-h-28 py-3"
-                placeholder="Share a short overview of the event."
+              <input
+                name="organiser"
+                required
+                maxLength={100}
+                className="px-input mt-2"
+                placeholder="Organisation or event host"
+                value={organiser}
+                onChange={(e) => setOrganiser(e.target.value)}
               />
             </label>
           </div>
         </section>
 
         <section className="space-y-4">
-          <h2 className="px-h border-b-4 border-ink pb-2 text-[0.65rem] text-maroon">Date and venue</h2>
+          <h2 className="px-h border-b-4 border-ink pb-2 text-[0.65rem] text-maroon">Date and time</h2>
+          <div className="space-y-2">
+            <p className="px-h text-[0.55rem]">Quick pick a date</p>
+            <div className="flex flex-wrap gap-2">
+              {DATE_PRESETS.map((p) => (
+                <Chip key={p.label} active={date === p.get()} onClick={() => chooseDate(p.get())}>{p.label}</Chip>
+              ))}
+            </div>
+          </div>
           <div className="grid gap-4 md:grid-cols-2">
             <label className="block">
               <span className="px-h text-[0.55rem]">Drive date *</span>
-              <input name="date" type="date" required className="px-input mt-2" />
+              <input name="date" type="date" required className="px-input mt-2" value={date} onChange={(e) => chooseDate(e.target.value)} />
             </label>
             <label className="block">
               <span className="px-h text-[0.55rem]">Registration deadline *</span>
-              <input name="registrationDeadline" type="date" required className="px-input mt-2" />
+              <input
+                name="registrationDeadline"
+                type="date"
+                required
+                className="px-input mt-2"
+                value={deadline}
+                onChange={(e) => {
+                  setDeadline(e.target.value);
+                  setDeadlineEdited(true);
+                }}
+              />
+              <span className="mt-1 block text-sm text-muted">Set to 2 days before the drive. Change it if you like.</span>
             </label>
+          </div>
+          <div className="space-y-2">
+            <p className="px-h text-[0.55rem]">Quick pick a time</p>
+            <div className="flex flex-wrap gap-2">
+              {TIME_PRESETS.map((p) => (
+                <Chip
+                  key={p.label}
+                  active={startTime === p.start && endTime === p.end}
+                  onClick={() => {
+                    setStartTime(p.start);
+                    setEndTime(p.end);
+                  }}
+                >
+                  {p.label}
+                </Chip>
+              ))}
+            </div>
+          </div>
+          <div className="grid gap-4 md:grid-cols-2">
             <label className="block">
               <span className="px-h text-[0.55rem]">Start time *</span>
-              <input name="startTime" type="time" required className="px-input mt-2" />
+              <input name="startTime" type="time" required className="px-input mt-2" value={startTime} onChange={(e) => setStartTime(e.target.value)} />
             </label>
             <label className="block">
               <span className="px-h text-[0.55rem]">End time *</span>
-              <input name="endTime" type="time" required className="px-input mt-2" />
+              <input name="endTime" type="time" required className="px-input mt-2" value={endTime} onChange={(e) => setEndTime(e.target.value)} />
             </label>
+          </div>
+        </section>
+
+        <section className="space-y-4">
+          <h2 className="px-h border-b-4 border-ink pb-2 text-[0.65rem] text-maroon">Venue and capacity</h2>
+          <div className="grid gap-4 md:grid-cols-2">
             <label className="block">
               <span className="px-h text-[0.55rem]">Venue name *</span>
               <input name="location" required maxLength={120} className="px-input mt-2" placeholder="Building, mall, campus, or mobile unit" />
             </label>
-            <label className="block">
-              <span className="px-h text-[0.55rem]">Available appointment slots *</span>
-              <input name="slots" type="number" min="1" max="5000" step="1" required className="px-input mt-2" placeholder="e.g. 80" />
-            </label>
+            <div>
+              <label className="block">
+                <span className="px-h text-[0.55rem]">Available appointment slots *</span>
+                <input
+                  name="slots"
+                  type="number"
+                  min="1"
+                  max="5000"
+                  step="1"
+                  required
+                  className="px-input mt-2"
+                  placeholder="e.g. 80"
+                  value={slots}
+                  onChange={(e) => setSlots(e.target.value)}
+                />
+              </label>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {SLOT_PRESETS.map((n) => (
+                  <Chip key={n} active={slots === String(n)} onClick={() => setSlots(String(n))}>{n}</Chip>
+                ))}
+              </div>
+            </div>
             <label className="block md:col-span-2">
               <span className="px-h text-[0.55rem]">Full venue address *</span>
               <textarea
@@ -303,19 +473,53 @@ export default function CreateEventPage() {
         </section>
 
         <section className="space-y-4">
-          <h2 className="px-h border-b-4 border-ink pb-2 text-[0.65rem] text-maroon">Contact and donor information</h2>
+          <h2 className="px-h border-b-4 border-ink pb-2 text-[0.65rem] text-maroon">Contact</h2>
           <div className="grid gap-4 md:grid-cols-2">
             <label className="block">
               <span className="px-h text-[0.55rem]">Event contact name *</span>
-              <input name="contactName" required maxLength={100} className="px-input mt-2" />
+              <input
+                name="contactName"
+                required
+                maxLength={100}
+                className="px-input mt-2"
+                placeholder="Who should donors ask?"
+                value={contactName}
+                onChange={(e) => setContactName(e.target.value)}
+              />
             </label>
             <label className="block">
               <span className="px-h text-[0.55rem]">Event contact email *</span>
-              <input name="contactEmail" type="email" required maxLength={254} className="px-input mt-2" />
+              <input
+                name="contactEmail"
+                type="email"
+                required
+                maxLength={254}
+                className="px-input mt-2"
+                placeholder="name@organisation.org"
+                value={contactEmail}
+                onChange={(e) => setContactEmail(e.target.value)}
+              />
+            </label>
+          </div>
+        </section>
+
+        <details className="border-4 border-ink bg-blush p-4">
+          <summary className="px-h min-h-11 cursor-pointer py-3 text-[0.55rem] text-maroon">
+            Optional details: about the drive, phone, donor information
+          </summary>
+          <div className="mt-4 grid gap-4 md:grid-cols-2">
+            <label className="block md:col-span-2">
+              <span className="px-h text-[0.55rem]">About this drive</span>
+              <textarea
+                name="description"
+                maxLength={1000}
+                className="px-input mt-2 min-h-28 py-3"
+                placeholder="Share a short overview of the event."
+              />
             </label>
             <label className="block">
               <span className="px-h text-[0.55rem]">Event contact phone</span>
-              <input name="contactPhone" type="tel" maxLength={30} className="px-input mt-2" />
+              <input name="contactPhone" type="tel" maxLength={30} className="px-input mt-2" placeholder="e.g. 012-345 6789" />
             </label>
             <label className="block md:col-span-2">
               <span className="px-h text-[0.55rem]">Donor preparation or eligibility information</span>
@@ -327,7 +531,7 @@ export default function CreateEventPage() {
               />
             </label>
           </div>
-        </section>
+        </details>
 
         <button type="submit" disabled={isSaving} className="px-btn px-btn-brand w-full disabled:cursor-not-allowed disabled:opacity-50 md:w-auto">
           {isSaving ? "Saving..." : "Save mobile blood drive"}
