@@ -27,7 +27,7 @@ export default function FirstTimerBanner() {
         <div className="min-w-0 flex-1 space-y-2">
           <p className="px-h text-[0.5rem] text-brand">New quest</p>
           <p className="px-h text-xs leading-relaxed">Your first quest</p>
-          <p className="text-sm text-muted">See what happens on donation day and bust the myths. Earn bonus points.</p>
+          <p className="text-sm text-muted">Check you are ready, see what happens on donation day and bust the myths. Earn bonus points.</p>
           <Link href="/first-timer" className="px-btn px-btn-gold">Start</Link>
         </div>
       </section>
