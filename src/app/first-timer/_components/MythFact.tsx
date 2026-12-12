@@ -6,12 +6,13 @@ import PixelIcon from "./PixelIcon";
 
 export const XP_PER_CORRECT = 10;
 
-export default function MythFact({ onFinish }: { onFinish: (score: number, bestStreak: number) => void }) {
+export default function MythFact({ onFinish, onContinue }: { onFinish: (score: number, bestStreak: number) => void; onContinue: () => void }) {
   const [i, setI] = useState(0);
   const [picked, setPicked] = useState<boolean | null>(null); // true = player chose FACT
   const [score, setScore] = useState(0);
   const [streak, setStreak] = useState(0);
   const [bestStreak, setBestStreak] = useState(0);
+  const [finished, setFinished] = useState(false);
 
   const card = myths[i];
   const answered = picked !== null;
@@ -32,18 +33,54 @@ export default function MythFact({ onFinish }: { onFinish: (score: number, bestS
   }
 
   function next() {
-    if (last) return onFinish(score, bestStreak);
+    if (last) {
+      onFinish(score, bestStreak);
+      setFinished(true);
+      return;
+    }
     setI(i + 1);
     setPicked(null);
+  }
+
+  function again() {
+    setI(0);
+    setPicked(null);
+    setScore(0);
+    setStreak(0);
+    setBestStreak(0);
+    setFinished(false);
   }
 
   const choiceStyle = (choice: boolean) =>
     answered && card.isFact === choice ? { outline: "4px solid #3a0f14", outlineOffset: "3px" } : answered ? { opacity: 0.45 } : undefined;
 
+  if (finished) {
+    return (
+      <section className="space-y-5" aria-label="Myth Buster result">
+        <div className="px-card space-y-3 p-5 text-center md:p-8" aria-live="polite">
+          <div className="flex justify-center px-bob">
+            <PixelIcon name="shield" scale={8} />
+          </div>
+          <h2 className="px-h text-sm leading-relaxed md:text-base">Myth Buster complete!</h2>
+          <p>{score === myths.length ? "Perfect score! You busted every myth." : `You got ${score} of ${myths.length} right. Now you know the real facts.`}</p>
+          <div className="grid grid-cols-3 gap-3">
+            <div className="border-4 border-ink p-2"><p className="px-h text-xs">{score * XP_PER_CORRECT}</p><p className="text-xs text-muted">XP</p></div>
+            <div className="border-4 border-ink p-2"><p className="px-h text-xs">{score}/{myths.length}</p><p className="text-xs text-muted">Score</p></div>
+            <div className="border-4 border-ink p-2"><p className="px-h text-xs">{bestStreak}</p><p className="text-xs text-muted">Best streak</p></div>
+          </div>
+        </div>
+        <div className="grid gap-3 md:grid-cols-2">
+          <button type="button" className="px-btn px-btn-light" onClick={again}>Play again</button>
+          <button type="button" className="px-btn px-btn-brand" onClick={onContinue}>Continue</button>
+        </div>
+      </section>
+    );
+  }
+
   return (
     <section className="space-y-5" aria-label="Myth versus fact game">
       <div className="flex items-center justify-between gap-2">
-        <p className="px-h text-[0.55rem] text-brand">Part 2: Myth vs Fact</p>
+        <p className="px-h text-[0.55rem] text-brand">Stage 3: Myth Buster</p>
         <p className="px-h text-[0.55rem]">
           {i + 1}/{myths.length}
         </p>

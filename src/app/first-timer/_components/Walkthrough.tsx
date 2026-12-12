@@ -13,7 +13,7 @@ export default function Walkthrough({ onDone }: { onDone: () => void }) {
     <section className="space-y-5" aria-label="Donation day walkthrough">
       <div>
         <div className="mb-2 flex items-center justify-between">
-          <p className="px-h text-[0.55rem] text-brand">Part 1: Donation day</p>
+          <p className="px-h text-[0.55rem] text-brand">Stage 2: Donation day</p>
           <p className="px-h text-[0.55rem]">
             Step {i + 1}/{steps.length}
           </p>
@@ -55,7 +55,7 @@ export default function Walkthrough({ onDone }: { onDone: () => void }) {
           Back
         </button>
         <button type="button" className="px-btn px-btn-brand" onClick={() => (last ? onDone() : setI(i + 1))}>
-          {last ? "Play Myth vs Fact" : "Next"}
+          {last ? "Continue" : "Next"}
         </button>
       </div>
       <p className="text-center text-xs text-muted">{GENERAL_NOTE}</p>
