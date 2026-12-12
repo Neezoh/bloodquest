@@ -22,7 +22,9 @@ export async function proxy(request: NextRequest) {
       },
     },
   });
-  const { data: userData } = await supabase.auth.getUser();
+  // getClaims checks the sign-in token locally (and refreshes it when needed): no extra round trip to Supabase.
+  const { data: claimsData } = await supabase.auth.getClaims();
+  const signedIn = Boolean(claimsData?.claims);
   const path = request.nextUrl.pathname;
 
   const redirectTo = (target: string) => {
@@ -33,7 +35,7 @@ export async function proxy(request: NextRequest) {
   };
 
   const needsRole = path.startsWith("/dashboard") || path === "/" || path === "/login";
-  if (needsRole && userData.user) {
+  if (needsRole && signedIn) {
     // RLS only returns the signed-in user's own membership rows.
     const { data: memberships } = await supabase.from("organisation_members").select("profile_id").limit(1);
     const isOrganiser = Boolean(memberships && memberships.length > 0);
