@@ -37,8 +37,9 @@ export async function loadAttendance(): Promise<{ rows: AttendanceRow[]; live: b
   }
   try {
     const supabase = await createClient();
-    const { data: userData } = await supabase.auth.getUser();
-    if (!userData.user) return { rows: sampleRows, live: false, status: "signed-out" };
+    // getClaims verifies the token locally, so it costs no round trip to Supabase. RLS still guards the data query.
+    const { data: claimsData } = await supabase.auth.getClaims();
+    if (!claimsData?.claims) return { rows: sampleRows, live: false, status: "signed-out" };
     const { data, error } = await supabase
       .from("event_attendance")
       .select("event_id,title,starts_at,slots,registered,attended")
