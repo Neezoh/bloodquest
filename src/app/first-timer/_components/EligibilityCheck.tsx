@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { playSound } from "@/lib/sound";
 import { DISCLAIMER, EMPTY_FORM, RULES, evaluate, questions, type Answer, type Form, type Note, type Outcome, type Result } from "@/lib/first-timer/eligibility";
 import PixelIcon from "./PixelIcon";
 
@@ -67,6 +68,7 @@ export default function EligibilityCheck({ onChecked, onWalk }: { onChecked: (o:
     if ("error" in r) return setError(r.error);
     setError("");
     setResult(r.result);
+    playSound(r.result.outcome === "ready" ? "success" : "tap");
     onChecked(r.result.outcome);
   }
 
