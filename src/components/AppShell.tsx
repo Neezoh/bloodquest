@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import PixelDrop from "@/components/PixelDrop";
 import AlertBell from "@/components/reminders/AlertBell";
 import LogoutButton from "@/components/LogoutButton";
+import { SoundToggle } from "@/components/SoundEffects";
 import TabMascot from "@/components/TabMascot";
 import { useRole } from "@/lib/use-role";
 
@@ -74,7 +75,14 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const active = (href: string) => (exact(href) ? pathname === href : pathname.startsWith(href));
   const activeTab = Math.max(0, menu.findIndex((t) => active(t.href)));
   // The sign-in page is a full-screen title screen: no header, tab bar or side menu around it.
-  if (pathname === "/login") return <div className="min-h-screen">{children}</div>;
+  if (pathname === "/login") {
+    return (
+      <div className="min-h-screen">
+        {children}
+        <SoundToggle className="fixed right-3 top-3 z-50" />
+      </div>
+    );
+  }
 
   return (
     // Organisers get a cooler page background than the donors' pink pixel pattern.
@@ -83,7 +91,10 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       <aside className="hidden border-r-4 border-ink bg-white lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-72 lg:flex-col lg:gap-3 lg:p-5">
         <div className="flex items-center justify-between gap-2">
           <Brand size={36} href={home} compact />
-          <AlertBell />
+          <div className="flex items-center gap-2">
+            <SoundToggle />
+            <AlertBell />
+          </div>
         </div>
         {/* The side menu is too narrow for Log out beside the bell, so it sits right under it. */}
         {signedIn && (
@@ -125,6 +136,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
             </div>
           )}
           <div className="flex items-center gap-2">
+            <SoundToggle />
             <AlertBell />
             {signedIn && <LogoutButton />}
           </div>

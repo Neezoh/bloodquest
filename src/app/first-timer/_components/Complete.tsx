@@ -1,6 +1,8 @@
 "use client";
 
+import { useEffect } from "react";
 import Link from "next/link";
+import { playSound } from "@/lib/sound";
 import { FIRST_TIMER_BONUS, useFirstTimer } from "@/lib/first-timer/store";
 import { myths } from "@/lib/first-timer/content";
 import PixelIcon from "./PixelIcon";
@@ -8,6 +10,9 @@ import { XP_PER_CORRECT } from "./MythFact";
 
 export default function Complete({ newBonus, onReplay }: { newBonus: boolean; onReplay: () => void }) {
   const { bestScore, bestStreak } = useFirstTimer();
+  useEffect(() => {
+    if (newBonus) playSound("levelup");
+  }, [newBonus]);
 
   return (
     <section className="space-y-5" aria-label="Quest complete">

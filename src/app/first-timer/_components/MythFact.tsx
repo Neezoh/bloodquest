@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { GENERAL_NOTE, myths } from "@/lib/first-timer/content";
+import { playSound } from "@/lib/sound";
 import PixelIcon from "./PixelIcon";
 
 export const XP_PER_CORRECT = 10;
@@ -22,6 +23,7 @@ export default function MythFact({ onFinish, onContinue }: { onFinish: (score: n
   function pick(choice: boolean) {
     if (answered) return;
     setPicked(choice);
+    playSound(choice === card.isFact ? "correct" : "wrong");
     if (choice === card.isFact) {
       const s = streak + 1;
       setScore(score + 1);
@@ -34,6 +36,7 @@ export default function MythFact({ onFinish, onContinue }: { onFinish: (score: n
 
   function next() {
     if (last) {
+      playSound("success");
       onFinish(score, bestStreak);
       setFinished(true);
       return;
@@ -104,10 +107,10 @@ export default function MythFact({ onFinish, onContinue }: { onFinish: (score: n
         <p className="px-h text-[0.5rem] text-muted">Is this a myth or a fact?</p>
         <p className="text-lg leading-snug md:text-xl">&ldquo;{card.claim}&rdquo;</p>
         <div className="grid grid-cols-2 gap-3">
-          <button type="button" className="px-btn px-btn-brand" disabled={answered} onClick={() => pick(false)} style={choiceStyle(false)}>
+          <button type="button" className="px-btn px-btn-brand" disabled={answered} data-sfx="none" onClick={() => pick(false)} style={choiceStyle(false)}>
             Myth
           </button>
-          <button type="button" className="px-btn px-btn-gold" disabled={answered} onClick={() => pick(true)} style={choiceStyle(true)}>
+          <button type="button" className="px-btn px-btn-gold" disabled={answered} data-sfx="none" onClick={() => pick(true)} style={choiceStyle(true)}>
             Fact
           </button>
         </div>
