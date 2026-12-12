@@ -46,6 +46,19 @@ export type Database = {
         Update: { role?: "organiser" | "volunteer" };
         Relationships: [];
       };
+      // supabase/migrations/0001_init.sql (read-only from the app)
+      organisations: {
+        Row: { id: string; name: string; kind: "hospital" | "ngo" | "corporate" | "college" };
+        Insert: { id?: string; name: string; kind: "hospital" | "ngo" | "corporate" | "college" };
+        Update: { name?: string };
+        Relationships: [];
+      };
+      profiles: {
+        Row: { id: string; nickname: string | null; blood_type: string | null };
+        Insert: { id: string; nickname?: string | null; blood_type?: string | null };
+        Update: { nickname?: string | null; blood_type?: string | null };
+        Relationships: [];
+      };
       mobile_blood_drives: {
         Row: MobileBloodDrive;
         Insert: MobileBloodDriveInsert;
