@@ -1,0 +1,104 @@
+"use client";
+
+import { useState } from "react";
+import { GENERAL_NOTE, myths } from "@/lib/first-timer/content";
+import PixelIcon from "./PixelIcon";
+
+export const XP_PER_CORRECT = 10;
+
+export default function MythFact({ onFinish }: { onFinish: (score: number, bestStreak: number) => void }) {
+  const [i, setI] = useState(0);
+  const [picked, setPicked] = useState<boolean | null>(null); // true = player chose FACT
+  const [score, setScore] = useState(0);
+  const [streak, setStreak] = useState(0);
+  const [bestStreak, setBestStreak] = useState(0);
+
+  const card = myths[i];
+  const answered = picked !== null;
+  const correct = answered && picked === card.isFact;
+  const last = i === myths.length - 1;
+
+  function pick(choice: boolean) {
+    if (answered) return;
+    setPicked(choice);
+    if (choice === card.isFact) {
+      const s = streak + 1;
+      setScore(score + 1);
+      setStreak(s);
+      setBestStreak(Math.max(bestStreak, s));
+    } else {
+      setStreak(0);
+    }
+  }
+
+  function next() {
+    if (last) return onFinish(score, bestStreak);
+    setI(i + 1);
+    setPicked(null);
+  }
+
+  const choiceStyle = (choice: boolean) =>
+    answered && card.isFact === choice ? { outline: "4px solid #3a0f14", outlineOffset: "3px" } : answered ? { opacity: 0.45 } : undefined;
+
+  return (
+    <section className="space-y-5" aria-label="Myth versus fact game">
+      <div className="flex items-center justify-between gap-2">
+        <p className="px-h text-[0.55rem] text-brand">Part 2: Myth vs Fact</p>
+        <p className="px-h text-[0.55rem]">
+          {i + 1}/{myths.length}
+        </p>
+      </div>
+      <div className="grid grid-cols-3 gap-3 text-center">
+        <div className="px-card p-2">
+          <p className="px-h text-xs">{score * XP_PER_CORRECT}</p>
+          <p className="text-xs text-muted">XP</p>
+        </div>
+        <div className="px-card p-2">
+          <p className="px-h text-xs">{score}/{myths.length}</p>
+          <p className="text-xs text-muted">Busted</p>
+        </div>
+        <div className="px-card p-2">
+          <p className="px-h text-xs">{streak}</p>
+          <p className="text-xs text-muted">Streak</p>
+        </div>
+      </div>
+
+      <article key={card.id} className="px-card space-y-4 p-5 md:p-8">
+        <p className="px-h text-[0.5rem] text-muted">Is this a myth or a fact?</p>
+        <p className="text-lg leading-snug md:text-xl">&ldquo;{card.claim}&rdquo;</p>
+        <div className="grid grid-cols-2 gap-3">
+          <button type="button" className="px-btn px-btn-brand" disabled={answered} onClick={() => pick(false)} style={choiceStyle(false)}>
+            Myth
+          </button>
+          <button type="button" className="px-btn px-btn-gold" disabled={answered} onClick={() => pick(true)} style={choiceStyle(true)}>
+            Fact
+          </button>
+        </div>
+
+        <div aria-live="polite">
+          {answered && (
+            <div className="flex items-start gap-4 border-4 border-ink bg-blush p-3">
+              <div className={correct ? "px-bob" : undefined}>
+                <PixelIcon name={correct ? "shield" : "heart"} scale={5} />
+              </div>
+              <div className="min-w-0 space-y-1">
+                <p className="px-h text-[0.55rem] text-brand">
+                  {correct ? (card.isFact ? "Fact confirmed!" : "Myth busted!") : "Nice try!"}
+                  {correct && <span className="ml-2 text-maroon">+{XP_PER_CORRECT} XP</span>}
+                </p>
+                <p className="text-sm">{card.explain}</p>
+              </div>
+            </div>
+          )}
+        </div>
+      </article>
+
+      <div className="flex items-center justify-between gap-3">
+        <p className="text-xs text-muted">{GENERAL_NOTE}</p>
+        <button type="button" className="px-btn px-btn-brand shrink-0" onClick={next} disabled={!answered} style={!answered ? { opacity: 0.4 } : undefined}>
+          {last ? "See result" : "Next card"}
+        </button>
+      </div>
+    </section>
+  );
+}
