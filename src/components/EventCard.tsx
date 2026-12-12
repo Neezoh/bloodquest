@@ -1,21 +1,28 @@
+"use client";
+
 import Link from "next/link";
 import type { DonationEvent } from "@/lib/sample-data";
+import { AcceptedBadge, useAccepted } from "@/components/QuestAccepted";
 
 export default function EventCard({ event }: { event: DonationEvent }) {
   const left = event.slots - event.registered;
   const date = new Date(event.date).toLocaleDateString("en-MY", { day: "numeric", month: "short" });
   const completed = event.attended > 0;
   const capacity = Math.min(100, Math.round((event.registered / event.slots) * 100));
+  const accepted = useAccepted(event.id);
 
   return (
     <Link
       href={`/events/${event.id}`}
-      className="px-card flex min-h-64 flex-col p-5 transition-transform hover:-translate-y-1"
+      className={`px-card flex min-h-64 flex-col p-5 transition-transform hover:-translate-y-1 ${accepted ? "border-brand!" : ""}`}
     >
       <div className="flex items-start justify-between gap-3">
         <span className="px-h text-[0.6rem] text-brand">{date}</span>
-        <span className={`px-h border-2 border-ink px-2 py-1 text-[0.45rem] ${completed ? "bg-blush" : "bg-gold"}`}>
-          {completed ? "Completed" : "Available"}
+        <span className="flex flex-wrap justify-end gap-2">
+          <AcceptedBadge questId={event.id} />
+          <span className={`px-h border-2 border-ink px-2 py-1 text-[0.45rem] ${completed ? "bg-blush" : "bg-gold"}`}>
+            {completed ? "Completed" : "Available"}
+          </span>
         </span>
       </div>
       <h3 className="mt-3 text-2xl font-bold leading-tight">{event.title}</h3>

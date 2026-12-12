@@ -89,19 +89,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
     <div className={`min-h-screen lg:flex ${isOrganiser ? "bg-slate-100" : ""}`}>
       {/* Laptop: side menu */}
       <aside className="hidden border-r-4 border-ink bg-white lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-72 lg:flex-col lg:gap-3 lg:p-5">
-        <div className="flex items-center justify-between gap-2">
-          <Brand size={36} href={home} compact />
-          <div className="flex items-center gap-2">
-            <SoundToggle />
-            <AlertBell />
-          </div>
-        </div>
-        {/* The side menu is too narrow for Log out beside the bell, so it sits right under it. */}
-        {signedIn && (
-          <div className="flex justify-end">
-            <LogoutButton />
-          </div>
-        )}
+        <Brand size={36} href={home} compact />
         {isOrganiser && (
           <div className="flex justify-center">
             <OrganiserBadge variant="pill" />
@@ -128,26 +116,32 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
 
       <div className="flex-1">
         {/* Phone: top brand bar */}
-        <header className="flex items-center justify-between gap-2 border-b-4 border-ink bg-white px-4 py-3 lg:hidden">
+        <header className="flex items-center justify-between gap-2 border-b-4 border-ink bg-white px-4 py-3 max-[359px]:px-2 lg:hidden">
           <Brand size={28} href={home} />
           {isOrganiser && (
             <div className="hidden min-[560px]:block">
               <OrganiserBadge variant="pill" />
             </div>
           )}
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 max-[359px]:gap-1">
             <SoundToggle />
             <AlertBell />
             {signedIn && <LogoutButton />}
           </div>
         </header>
+        {/* Laptop: sound, alerts and Log out sit in the top-right corner, out of the side menu. */}
+        <div className="hidden items-center justify-end gap-3 px-8 pt-6 lg:flex">
+          <SoundToggle />
+          <AlertBell />
+          {signedIn && <LogoutButton />}
+        </div>
         {/* Narrow phones have no room in the header row, so the indicator goes just below it. */}
         {isOrganiser && (
           <div className="min-[560px]:hidden lg:hidden">
             <OrganiserBadge variant="strip" />
           </div>
         )}
-        <main className="mx-auto max-w-5xl p-4 pb-32 md:p-8 lg:pb-8">{children}</main>
+        <main className="mx-auto max-w-5xl p-4 pb-32 md:p-8 lg:pt-4 lg:pb-8">{children}</main>
       </div>
 
       {/* Phone: bottom tab bar */}
