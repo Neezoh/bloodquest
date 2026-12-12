@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 
 // Keeps the Supabase sign-in session fresh and keeps the two sides of the app apart:
 //   /dashboard  organisers only (signed out goes to /login, donors go home)
-//   /           organisers are sent to their own home, /dashboard
+//   /           the start of the app: signed out goes to /login, organisers are sent to /dashboard
 // Server Components can't write cookies, so the refreshed session is written here, before the page renders.
 export async function proxy(request: NextRequest) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -38,7 +38,8 @@ export async function proxy(request: NextRequest) {
     const isOrganiser = Boolean(memberships && memberships.length > 0);
     if (path === "/" && isOrganiser) return redirectTo("/dashboard");
     if (path.startsWith("/dashboard") && !isOrganiser) return redirectTo("/");
-  } else if (path.startsWith("/dashboard")) {
+  } else if (path === "/" || path.startsWith("/dashboard")) {
+    // Signed out: the app starts at sign-in.
     return redirectTo("/login");
   }
   return response;
