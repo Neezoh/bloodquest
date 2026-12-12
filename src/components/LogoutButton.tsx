@@ -21,8 +21,8 @@ export default function LogoutButton() {
       <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="square" strokeLinejoin="miter" className="crisp" aria-hidden>
         <path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9" />
       </svg>
-      {/* Under 340px wide only the icon stays visible (screen readers still get the text). */}
-      <span className="max-[339px]:sr-only">Log out</span>
+      {/* On phones (under 440px) only the icon shows, so the header fits next to the sound and alert buttons. Screen readers still get the text. */}
+      <span className="max-[439px]:sr-only">Log out</span>
     </button>
   );
 }

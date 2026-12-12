@@ -2,12 +2,15 @@
 
 import { useState } from "react";
 import EventCard from "@/components/EventCard";
+import { useReminders } from "@/lib/reminders/store";
 import { events } from "@/lib/sample-data";
 
-type QuestFilter = "All" | "Upcoming" | "Completed";
+type QuestFilter = "All" | "Upcoming" | "Accepted" | "Completed";
 
 export default function EventsPage() {
   const [filter, setFilter] = useState<QuestFilter>("All");
+  const acceptedIds = useReminders().accepted;
+  const accepted = events.filter((event) => acceptedIds.includes(event.id));
   const completed = events.filter((event) => event.attended > 0);
   const upcoming = events.filter((event) => event.attended === 0);
   const visibleEvents =
@@ -15,7 +18,9 @@ export default function EventsPage() {
       ? completed
       : filter === "Upcoming"
         ? upcoming
-        : events;
+        : filter === "Accepted"
+          ? accepted
+          : events;
 
   return (
     <div className="space-y-6">
@@ -40,7 +45,7 @@ export default function EventsPage() {
       </section>
 
       <div className="flex flex-wrap gap-2" aria-label="Filter quests">
-        {(["All", "Upcoming", "Completed"] as QuestFilter[]).map((option) => (
+        {(["All", "Upcoming", "Accepted", "Completed"] as QuestFilter[]).map((option) => (
           <button
             key={option}
             type="button"
@@ -52,10 +57,16 @@ export default function EventsPage() {
                 : "border-ink bg-white text-muted"
             }`}
           >
-            {option}
+            {option}{option === "Accepted" ? ` (${accepted.length})` : ""}
           </button>
         ))}
       </div>
+
+      {visibleEvents.length === 0 && (
+        <p className="border-4 border-ink bg-white p-4 text-muted">
+          {filter === "Accepted" ? "You haven't accepted any quests yet. Open a quest and tap Accept quest." : "No quests here yet."}
+        </p>
+      )}
 
       <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
         {visibleEvents.map((event) => (

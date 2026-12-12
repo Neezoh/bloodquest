@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { AcceptedBadge, QuestCta } from "@/components/QuestAccepted";
 import { events } from "@/lib/sample-data";
 
 async function EventDetail({ params }: { params: Promise<{ id: string }> }) {
@@ -17,8 +18,11 @@ async function EventDetail({ params }: { params: Promise<{ id: string }> }) {
         <p className="px-h text-[0.6rem] text-brand">
           {new Date(event.date).toLocaleDateString("en-MY", { dateStyle: "long" })}
         </p>
-        <span className={`px-h border-2 border-ink px-2 py-1 text-[0.45rem] ${completed ? "bg-blush" : "bg-gold"}`}>
-          {completed ? "Quest completed" : "Quest available"}
+        <span className="flex flex-wrap gap-2">
+          <AcceptedBadge questId={event.id} label="Quest accepted" />
+          <span className={`px-h border-2 border-ink px-2 py-1 text-[0.45rem] ${completed ? "bg-blush" : "bg-gold"}`}>
+            {completed ? "Quest completed" : "Quest available"}
+          </span>
         </span>
       </div>
       <h1 className="text-3xl font-bold leading-tight md:text-4xl">{event.title}</h1>
@@ -52,7 +56,7 @@ async function EventDetail({ params }: { params: Promise<{ id: string }> }) {
       {completed ? (
         <Link href="/events" className="px-btn px-btn-light">Back to quest board</Link>
       ) : (
-        <Link href={`/events/${event.id}/register`} className="px-btn px-btn-brand">Accept quest</Link>
+        <QuestCta questId={event.id} />
       )}
     </div>
   );
