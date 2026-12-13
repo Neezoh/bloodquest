@@ -3,11 +3,12 @@
 import Link from "next/link";
 import type { DonationEvent } from "@/lib/sample-data";
 import { AcceptedBadge, useAccepted } from "@/components/QuestAccepted";
+import { getTodayInMalaysia } from "@/lib/event-dates";
 
 export default function EventCard({ event }: { event: DonationEvent }) {
   const left = event.slots - event.registered;
   const date = new Date(event.date).toLocaleDateString("en-MY", { day: "numeric", month: "short" });
-  const completed = event.attended > 0;
+  const completed = event.date < getTodayInMalaysia();
   const capacity = Math.min(100, Math.round((event.registered / event.slots) * 100));
   const accepted = useAccepted(event.id);
 

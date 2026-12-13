@@ -146,6 +146,13 @@ export function acceptQuest(questId: string) {
   write({ ...state, accepted: [...state.accepted, questId] });
 }
 
+/** Drops an accepted quest (the donor cancelled it). Its alerts leave the bell too. */
+export function cancelQuest(questId: string) {
+  const state = read();
+  if (!state.accepted.includes(questId)) return;
+  write({ ...state, accepted: state.accepted.filter((id) => id !== questId) });
+}
+
 export function markRead(ids: string[]) {
   const state = read();
   write({ ...state, read: [...new Set([...state.read, ...ids])] });

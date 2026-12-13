@@ -1,58 +1,165 @@
 "use client";
 
+// Quest registration (from Wan's PR #19). Accepting goes through the shared reminders store,
+// so the quest board badges and the alert bell's reminders stay in step.
 import Link from "next/link";
 import { useParams } from "next/navigation";
+import { useState, useSyncExternalStore } from "react";
 import PixelDrop from "@/components/PixelDrop";
-import { events } from "@/lib/sample-data";
-import { acceptQuest, useReminders } from "@/lib/reminders/store";
+import QuestCancellation from "@/components/QuestCancellation";
+import { addCalendarMonths } from "@/lib/event-dates";
+import { donor, events } from "@/lib/sample-data";
+import { acceptQuest, useQuestRegistration } from "@/lib/quest-registration";
+import {
+  clearQuestOutcomes,
+  getQuestOutcomesSnapshot,
+  getServerQuestOutcomesSnapshot,
+  parseQuestOutcomes,
+  subscribeToQuestOutcomes,
+  type QuestOutcome,
+} from "@/lib/quest-outcome";
+
+function formatDate(date: string) {
+  return new Date(`${date}T00:00:00`).toLocaleDateString("en-MY", { day: "numeric", month: "long", year: "numeric" });
+}
 
 export default function RegisterPage() {
   const { id } = useParams<{ id: string }>();
   const event = events.find((e) => e.id === id);
-  const done = useReminders().accepted.includes(id);
+  const { today, activeEvent, isAccepted } = useQuestRegistration();
+  const outcomeSnapshot = useSyncExternalStore(subscribeToQuestOutcomes, getQuestOutcomesSnapshot, getServerQuestOutcomesSnapshot);
+  const [cancelMessage, setCancelMessage] = useState("");
+  let outcomes: Record<string, QuestOutcome> = {};
+  let outcomeStorageError = "";
+  try {
+    outcomes = parseQuestOutcomes(outcomeSnapshot);
+  } catch (error) {
+    outcomeStorageError = error instanceof Error ? error.message : "Could not read organiser outcomes.";
+  }
+
   if (!event) return <p>Event not found.</p>;
 
-  if (done)
+  if (outcomeStorageError)
+    return (
+      <div className="px-card space-y-4 p-6">
+        <p role="alert" className="text-maroon">{outcomeStorageError}</p>
+        <button type="button" className="px-btn px-btn-brand" onClick={() => clearQuestOutcomes()}>
+          Clear saved organiser outcomes
+        </button>
+      </div>
+    );
+
+  const otherActiveEvent = activeEvent && activeEvent.id !== event.id ? activeEvent : undefined;
+  const successfulDonationDate = Object.entries(outcomes).reduce<string | undefined>((latestDate, [eventId, outcome]) => {
+    if (outcome !== "donated") return latestDate;
+    const donationEvent = events.find((listedEvent) => listedEvent.id === eventId);
+    if (!donationEvent || donationEvent.date >= today) return latestDate;
+    return !latestDate || donationEvent.date > latestDate ? donationEvent.date : latestDate;
+  }, undefined);
+  const latestDonationDate =
+    successfulDonationDate && successfulDonationDate > donor.lastDonation ? successfulDonationDate : donor.lastDonation;
+  const earliestNextDonation = addCalendarMonths(latestDonationDate, 3);
+  const successCooldownApplies = Boolean(
+    successfulDonationDate && successfulDonationDate >= donor.lastDonation && today < addCalendarMonths(successfulDonationDate, 3),
+  );
+  const cooldownApplies = today < earliestNextDonation;
+
+  if (isAccepted(event.id))
     return (
       <div className="px-card space-y-5 p-6 text-center">
         <div className="flex justify-center"><PixelDrop size={64} /></div>
         <h1 className="px-h text-sm md:text-base">Quest accepted!</h1>
         <p className="text-muted">We&apos;ll remind you before {event.title}.</p>
+        <p className="text-sm text-muted">
+          Your quest status is saved on this browser only. Don&apos;t enter real personal details; this prototype does not send registrations to organisers.
+        </p>
+        {cancelMessage && <p className="bg-gold p-3" role="status">{cancelMessage}</p>}
+        {event.date >= today && (
+          <QuestCancellation
+            questId={event.id}
+            onCancelled={() => setCancelMessage("Your quest has been cancelled. Your feedback was not submitted in this prototype.")}
+          />
+        )}
+        <Link href="/events" className="px-btn px-btn-brand">Back to quest board</Link>
+      </div>
+    );
+
+  if (otherActiveEvent)
+    return (
+      <div className="px-card space-y-4 p-6">
+        <h1 className="px-h text-xs leading-relaxed md:text-sm">You have registered to another quest</h1>
+        <p>Focus on this quest first: <strong>{otherActiveEvent.title}</strong>.</p>
+        <p>This prototype allows one upcoming quest at a time. Cancel the current quest before accepting another.</p>
+        <Link href={`/events/${otherActiveEvent.id}`} className="px-btn px-btn-brand">Manage your quest</Link>
+        <Link href="/events" className="px-btn px-btn-light">Back to quest board</Link>
+      </div>
+    );
+
+  if (event.date < today)
+    return (
+      <div className="px-card space-y-4 p-6">
+        <h1 className="px-h text-xs leading-relaxed md:text-sm">This quest has ended</h1>
+        <p>You can no longer register for {event.title}.</p>
+        <Link href={`/events/${event.id}`} className="px-btn px-btn-brand">View quest details</Link>
+        <Link href="/events" className="px-btn px-btn-light">Back to quest board</Link>
+      </div>
+    );
+
+  if (cooldownApplies)
+    return (
+      <div className="px-card space-y-4 p-6">
+        <h1 className="px-h text-xs leading-relaxed md:text-sm">
+          {successCooldownApplies ? "You have donated blood" : "Please wait before donating again"}
+        </h1>
+        <p>
+          {successCooldownApplies
+            ? "You have donated blood, wait another 3 months after successful donation before accepting another quest."
+            : "Based on the sample profile's last recorded whole-blood donation, you can accept another quest from"}{" "}
+          <strong>{formatDate(earliestNextDonation)}</strong>.
+        </p>
+        <p className="text-muted">
+          This is a general reminder, not medical clearance. Donation-centre staff must confirm your eligibility and the required interval.
+        </p>
         <Link href="/events" className="px-btn px-btn-brand">Back to quest board</Link>
       </div>
     );
 
   return (
-    <form
-      onSubmit={(e) => {
-        e.preventDefault();
-        acceptQuest(event.id);
-      }}
-      className="px-card space-y-5 p-6"
-    >
-      <p className="px-h text-[0.55rem] text-brand">Quest registration</p>
-      <h1 className="px-h text-xs leading-relaxed md:text-sm">Join: {event.title}</h1>
-      <p className="border-l-4 border-gold pl-3 text-muted">
-        Prototype only: this browser remembers the quest you accept, not your name or blood type. Do not enter real
-        personal data.
-      </p>
-      <label className="block">
-        <span className="px-h text-[0.6rem]">Hero name</span>
-        <input required className="px-input mt-2" />
-      </label>
-      <label className="block">
-        <span className="px-h text-[0.6rem]">Blood type</span>
-        <select className="px-input mt-2">
-          {["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-", "Not sure"].map((t) => (
-            <option key={t}>{t}</option>
-          ))}
-        </select>
-      </label>
-      <label className="flex min-h-11 items-center gap-3">
-        <input type="checkbox" required className="size-6 accent-brand" />
-        <span>Remind me about this event</span>
-      </label>
-      <button className="px-btn px-btn-brand w-full md:w-auto">Confirm</button>
-    </form>
+    <div className="space-y-4">
+      {cancelMessage && <p className="px-card bg-gold p-4" role="status">{cancelMessage}</p>}
+      <form
+        onSubmit={(submitEvent) => {
+          submitEvent.preventDefault();
+          acceptQuest(event.id);
+        }}
+        className="px-card space-y-5 p-6"
+      >
+        <p className="px-h text-[0.55rem] text-brand">Quest registration</p>
+        <h1 className="px-h text-xs leading-relaxed md:text-sm">Join: {event.title}</h1>
+        <p className="border-l-4 border-gold pl-3 text-muted">
+          Prototype only: your quest status is saved on this browser. Registration details are not sent to organisers. Do not enter real personal data.
+        </p>
+        <p className="text-sm text-muted">
+          A 3-month interval is used here as a general whole-blood donation reminder. This does not confirm eligibility; donation-centre staff make the final decision.
+        </p>
+        <label className="block">
+          <span className="px-h text-[0.6rem]">Hero name</span>
+          <input required className="px-input mt-2" />
+        </label>
+        <label className="block">
+          <span className="px-h text-[0.6rem]">Blood type</span>
+          <select className="px-input mt-2">
+            {["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-", "Not sure"].map((t) => (
+              <option key={t}>{t}</option>
+            ))}
+          </select>
+        </label>
+        <label className="flex min-h-11 items-center gap-3">
+          <input type="checkbox" required className="size-6 accent-brand" />
+          <span>Remind me about this event</span>
+        </label>
+        <button className="px-btn px-btn-brand w-full md:w-auto">Accept quest</button>
+      </form>
+    </div>
   );
 }
