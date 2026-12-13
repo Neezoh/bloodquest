@@ -2,6 +2,8 @@
 import Link from "next/link";
 import SignOutButton from "./SignOutButton";
 import { loadAttendance, sumRows } from "@/lib/attendance";
+import QuestOutcomeControls from "@/components/QuestOutcomeControls";
+import { events as sampleQuests } from "@/lib/sample-data";
 
 function formatEventDate(date: string) {
   return new Intl.DateTimeFormat("en-MY", {
@@ -160,6 +162,23 @@ export default async function AttendancePage() {
               })}
             </tbody>
           </table>
+        </div>
+      </section>
+
+      {/* From Wan's PR #19: the organiser records how the sample donor's quest turned out; the donor sees it on the quest page. */}
+      <section className="space-y-4" aria-labelledby="outcomes-title">
+        <div className="space-y-2">
+          <h2 id="outcomes-title" className="px-h text-xs md:text-sm">Sample donor outcomes</h2>
+          <p className="border-l-4 border-gold pl-3 text-sm text-muted">
+            Demo only: outcome choices are stored in this browser for the sample donor&apos;s quests and are not sent anywhere. Do not record real donor outcomes.
+          </p>
+        </div>
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+          {sampleQuests.map((quest) => (
+            <div key={quest.id} className="px-card p-4">
+              <QuestOutcomeControls eventId={quest.id} eventDate={quest.date} eventTitle={quest.title} />
+            </div>
+          ))}
         </div>
       </section>
     </div>
