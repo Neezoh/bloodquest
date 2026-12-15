@@ -36,6 +36,31 @@ type MobileBloodDriveInsert = {
   donor_information?: string | null;
 };
 
+export type AdminOverview = {
+  visits: {
+    total: number;
+    today: number;
+    unique_total: number;
+    unique_today: number;
+    unique_7d: number;
+    daily: { day: string; views: number; visitors: number }[];
+  };
+  signups: {
+    donor: { capacity: number; taken: number };
+    organiser: { capacity: number; taken: number };
+    confirmed: number;
+  };
+  requests: {
+    id: string;
+    email: string;
+    organisation_name: string;
+    organisation_kind: "hospital" | "ngo" | "corporate" | "college";
+    status: "pending" | "approved" | "rejected";
+    created_at: string;
+  }[];
+  announcement: { message: string; created_at: string } | null;
+};
+
 export type Database = {
   public: {
     Tables: {
@@ -118,6 +143,16 @@ export type Database = {
       };
     };
     Functions: {
+      // supabase/migrations/0008_admin.sql
+      is_admin: { Args: Record<PropertyKey, never>; Returns: boolean };
+      record_visit: { Args: { p_visitor: string; p_path: string }; Returns: undefined };
+      latest_announcement: { Args: Record<PropertyKey, never>; Returns: { message: string; created_at: string } | null };
+      post_announcement: { Args: { p_message: string }; Returns: undefined };
+      clear_announcement: { Args: Record<PropertyKey, never>; Returns: undefined };
+      admin_overview: { Args: Record<PropertyKey, never>; Returns: AdminOverview };
+      admin_approve_request: { Args: { request_id: string }; Returns: undefined };
+      admin_reject_request: { Args: { request_id: string }; Returns: undefined };
+      admin_set_capacity: { Args: { p_role: "donor" | "organiser"; p_capacity: number }; Returns: undefined };
       // supabase/migrations/0007_signup_limit.sql: how many sign-up spots are left (counts only)
       signup_spots: {
         Args: Record<PropertyKey, never>;
