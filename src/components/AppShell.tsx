@@ -8,7 +8,6 @@ import LogoutButton from "@/components/LogoutButton";
 import OrganiserRequestNotice from "@/components/OrganiserRequestNotice";
 import { SoundToggle } from "@/components/SoundEffects";
 import TabMascot from "@/components/TabMascot";
-import { useIsAdmin } from "@/lib/use-is-admin";
 import { useRole } from "@/lib/use-role";
 
 const tabs = [
@@ -19,8 +18,6 @@ const tabs = [
 ];
 
 // Menu for signed-in organisers (members of an organisation). Donors and visitors get `tabs`.
-const adminTab = { href: "/admin", label: "Admin", short: "Admin", icon: "M12 3l8 3v5c0 5-3.4 8.4-8 10-4.6-1.6-8-5-8-10V6zM9 12l2 2 4-4" };
-
 // `short` is the label that fits on the phone tab bar.
 const organiserTabs = [
   { href: "/dashboard", label: "Organiser HQ", short: "HQ", icon: "M4 20V10M10 20V4M16 20v-7M22 20H2" },
@@ -70,14 +67,11 @@ function OrganiserBadge({ variant }: { variant: "pill" | "strip" }) {
 export default function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const role = useRole();
-  const isAdmin = useIsAdmin(role);
   // /dashboard is organiser-only (the proxy enforces it), so show the organiser menu there straight away.
   const isOrganiser = role === "organiser" || (role === "loading" && pathname.startsWith("/dashboard"));
   const signedIn = role === "donor" || role === "organiser";
   const home = isOrganiser ? "/dashboard" : "/";
-  const baseMenu: { href: string; label: string; short?: string; icon: string }[] = isOrganiser ? organiserTabs : tabs;
-  // Admins get one extra entry. (Only a shortcut: /admin and its data are protected separately.)
-  const menu = isAdmin ? [...baseMenu, adminTab] : baseMenu;
+  const menu: { href: string; label: string; short?: string; icon: string }[] = isOrganiser ? organiserTabs : tabs;
   const exact = (href: string) => href === "/" || href === "/dashboard";
   const active = (href: string) => (exact(href) ? pathname === href : pathname.startsWith(href));
   const activeTab = Math.max(0, menu.findIndex((t) => active(t.href)));
@@ -153,10 +147,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       </div>
 
       {/* Phone: bottom tab bar */}
-      <nav
-        style={{ gridTemplateColumns: `repeat(${menu.length}, minmax(0, 1fr))` }}
-        className="fixed inset-x-0 bottom-0 z-10 grid border-t-4 border-ink bg-white lg:hidden"
-      >
+      <nav className={`fixed inset-x-0 bottom-0 z-10 grid ${isOrganiser ? "grid-cols-5" : "grid-cols-4"} border-t-4 border-ink bg-white lg:hidden`}>
         <TabMascot index={activeTab} count={menu.length} />
         {menu.map((t) => (
           <Link
