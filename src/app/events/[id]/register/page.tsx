@@ -8,7 +8,7 @@ import { useState, useSyncExternalStore } from "react";
 import PixelDrop from "@/components/PixelDrop";
 import QuestCancellation from "@/components/QuestCancellation";
 import { addCalendarMonths } from "@/lib/event-dates";
-import { useDonor } from "@/lib/donor";
+import { BLOOD_TYPES, saveBloodType, useDonor } from "@/lib/donor";
 import { events } from "@/lib/sample-data";
 import { acceptQuest, useQuestRegistration } from "@/lib/quest-registration";
 import {
@@ -28,7 +28,9 @@ export default function RegisterPage() {
   const { id } = useParams<{ id: string }>();
   const event = events.find((e) => e.id === id);
   const { today, activeEvent, isAccepted } = useQuestRegistration();
-  const { lastDonation } = useDonor();
+  const donor = useDonor();
+  const { lastDonation } = donor;
+  const accountReady = donor.status === "ready";
   const outcomeSnapshot = useSyncExternalStore(subscribeToQuestOutcomes, getQuestOutcomesSnapshot, getServerQuestOutcomesSnapshot);
   const [cancelMessage, setCancelMessage] = useState("");
   let outcomes: Record<string, QuestOutcome> = {};
@@ -130,8 +132,15 @@ export default function RegisterPage() {
     <div className="space-y-4">
       {cancelMessage && <p className="px-card bg-gold p-4" role="status">{cancelMessage}</p>}
       <form
+        // Remounts once the account has loaded, so the fields below fill in with the person's own details.
+        key={donor.userId ?? donor.status}
         onSubmit={(submitEvent) => {
           submitEvent.preventDefault();
+          const chosen = new FormData(submitEvent.currentTarget).get("bloodType");
+          // If their profile has no blood type yet, keep the one they picked here.
+          if (accountReady && !donor.bloodType && typeof chosen === "string" && chosen !== "Not sure") {
+            void saveBloodType(chosen as (typeof BLOOD_TYPES)[number]);
+          }
           acceptQuest(event.id);
         }}
         className="px-card space-y-5 p-6"
@@ -146,15 +155,21 @@ export default function RegisterPage() {
         </p>
         <label className="block">
           <span className="px-h text-[0.6rem]">Hero name</span>
-          <input required className="px-input mt-2" />
+          <input name="heroName" required defaultValue={accountReady ? donor.name : ""} className="px-input mt-2" />
+          {accountReady && <span className="mt-1 block text-sm text-muted">Filled in from your account.</span>}
         </label>
         <label className="block">
           <span className="px-h text-[0.6rem]">Blood type</span>
-          <select className="px-input mt-2">
-            {["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-", "Not sure"].map((t) => (
+          <select name="bloodType" defaultValue={donor.bloodType ?? "Not sure"} className="px-input mt-2">
+            {[...BLOOD_TYPES, "Not sure"].map((t) => (
               <option key={t}>{t}</option>
             ))}
           </select>
+          {accountReady && (
+            <span className="mt-1 block text-sm text-muted">
+              {donor.bloodType ? "Filled in from your account." : "Not on your profile yet: we'll save what you pick."}
+            </span>
+          )}
         </label>
         <label className="flex min-h-11 items-center gap-3">
           <input type="checkbox" required className="size-6 accent-brand" />
