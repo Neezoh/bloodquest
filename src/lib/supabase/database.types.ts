@@ -69,7 +69,7 @@ export type Database = {
         Relationships: [];
       };
       profiles: {
-        Row: { id: string; nickname: string | null; blood_type: string | null };
+        Row: { id: string; nickname: string | null; blood_type: string | null; signup_role: "donor" | "organiser" | null };
         Insert: { id: string; nickname?: string | null; blood_type?: string | null };
         Update: { nickname?: string | null; blood_type?: string | null };
         Relationships: [];
@@ -117,7 +117,13 @@ export type Database = {
         Relationships: [];
       };
     };
-    Functions: { [_ in never]: never };
+    Functions: {
+      // supabase/migrations/0007_signup_limit.sql: how many sign-up spots are left (counts only)
+      signup_spots: {
+        Args: Record<PropertyKey, never>;
+        Returns: { donor: { capacity: number; taken: number }; organiser: { capacity: number; taken: number } };
+      };
+    };
     Enums: { [_ in never]: never };
     CompositeTypes: { [_ in never]: never };
   };

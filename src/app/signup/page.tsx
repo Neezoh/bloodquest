@@ -7,6 +7,8 @@ import { useState } from "react";
 import Link from "next/link";
 import PixelDrop from "@/components/PixelDrop";
 import { createClient } from "@/lib/supabase/client";
+import SocialLinks from "@/components/SocialLinks";
+import { fetchSignupSpots, useSignupSpots } from "@/lib/use-signup-spots";
 import { useQueryParam } from "@/lib/use-query-param";
 
 type Kind = "donor" | "organiser";
@@ -25,6 +27,9 @@ export default function SignupPage() {
   const startAs = useQueryParam("as");
   const [picked, setKind] = useState<Kind | null>(null);
   const kind: Kind = picked ?? (startAs === "organiser" ? "organiser" : "donor");
+  const spots = useSignupSpots();
+  const here = spots?.[kind];
+  const full = Boolean(here?.full);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [sentTo, setSentTo] = useState<string | null>(null);
@@ -37,6 +42,7 @@ export default function SignupPage() {
     const email = text("email");
     const password = String(form.get("password") ?? "");
     const confirm = String(form.get("confirm") ?? "");
+    if (full) return setError(`All ${here?.capacity} ${kind} spots are taken.`);
     if (password.length < 8) return setError("Use a password of at least 8 characters.");
     if (password !== confirm) return setError("The two passwords do not match.");
     if (kind === "organiser" && text("organisation").length < 2) return setError("Enter your organisation's name.");
@@ -56,6 +62,9 @@ export default function SignupPage() {
     });
     setBusy(false);
     if (signUpError) {
+      // A full side is refused by the database with a generic error: re-check the counts to tell the person why.
+      const latest = await fetchSignupSpots();
+      if (latest?.[kind].full) return setError(`All ${latest[kind].capacity} ${kind} spots are taken. Follow our socials for the next round.`);
       const messages: Record<string, string> = {
         over_email_send_rate_limit: "Too many sign-ups right now. Please try again in a little while.",
         over_request_rate_limit: "Too many attempts. Please wait a minute and try again.",
@@ -128,6 +137,16 @@ export default function SignupPage() {
               </button>
             ))}
           </div>
+          {here && (
+            <p
+              role="status"
+              className={`px-h border-4 border-ink px-3 py-2 text-[0.55rem] leading-relaxed ${full ? "bg-brand text-white" : "bg-gold"}`}
+            >
+              {full
+                ? `All ${here.capacity} ${kind} spots are taken`
+                : `${here.left} of ${here.capacity} ${kind} spots left`}
+            </p>
+          )}
           <p className="text-sm text-muted">
             {kind === "donor"
               ? "Find blood drives, accept quests, earn badges and get reminders."
@@ -179,10 +198,16 @@ export default function SignupPage() {
             {error && (
               <p role="alert" className="border-4 border-ink bg-brand px-3 py-2 text-white">{error}</p>
             )}
-            <button type="submit" disabled={busy || !configured} className="px-btn px-btn-brand w-full disabled:opacity-70">
-              {busy ? "Creating…" : kind === "donor" ? "Sign up as donor" : "Request organiser account"}
+            <button type="submit" disabled={busy || !configured || full} className="px-btn px-btn-brand w-full disabled:opacity-70">
+              {busy ? "Creating…" : full ? "Spots are full" : kind === "donor" ? "Sign up as donor" : "Request organiser account"}
             </button>
           </form>
+
+          {full && (
+            <div className="rounded-none border-t-4 border-ink pt-4">
+              <SocialLinks variant="compact" />
+            </div>
+          )}
 
           <p className="text-center text-sm">
             Already have an account? <Link href="/login" className="underline">Log in</Link>

@@ -8,6 +8,7 @@ import Mascot, { type MascotFrame } from "@/components/Mascot";
 import PixelDrop from "@/components/PixelDrop";
 import SocialLinks from "@/components/SocialLinks";
 import { createClient } from "@/lib/supabase/client";
+import { useSignupSpots } from "@/lib/use-signup-spots";
 import { useQueryParam } from "@/lib/use-query-param";
 import { useRole } from "@/lib/use-role";
 
@@ -43,6 +44,7 @@ function WavingDoc() {
 export default function LoginPage() {
   const router = useRouter();
   const role = useRole();
+  const spots = useSignupSpots();
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [email, setEmail] = useState("");
@@ -198,6 +200,12 @@ export default function LoginPage() {
 
           <div className="space-y-3 border-t-4 border-ink pt-5">
             <p className="px-h text-[0.6rem] text-maroon">New here?</p>
+            {spots && (
+              <p className="text-sm text-muted" role="status">
+                Early access: {spots.donor.full ? "donor spots are full" : `${spots.donor.left} donor spots left`} ·{" "}
+                {spots.organiser.full ? "organiser spots are full" : `${spots.organiser.left} organiser spots left`}
+              </p>
+            )}
             <div className="grid gap-3 sm:grid-cols-2">
               <Link href="/signup" className="px-btn px-btn-brand text-center">Sign up as donor</Link>
               <Link href="/signup?as=organiser" className="px-btn px-btn-light text-center">Sign up as organiser</Link>
