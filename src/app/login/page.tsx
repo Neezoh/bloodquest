@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import LogoutButton from "@/components/LogoutButton";
 import Mascot, { type MascotFrame } from "@/components/Mascot";
 import PixelDrop from "@/components/PixelDrop";
+import SocialLinks from "@/components/SocialLinks";
 import { createClient } from "@/lib/supabase/client";
 import { useQueryParam } from "@/lib/use-query-param";
 import { useRole } from "@/lib/use-role";
@@ -204,6 +205,8 @@ export default function LoginPage() {
           </div>
         </div>
       </section>
+
+      <SocialLinks variant="compact" />
 
       <p className="px-h text-center text-[0.5rem] leading-relaxed text-black">
         <span className="px-blink">Prototype</span> · student project, don&apos;t enter health details
