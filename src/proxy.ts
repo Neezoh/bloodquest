@@ -34,6 +34,14 @@ export async function proxy(request: NextRequest) {
     return redirect;
   };
 
+  // Admin pages: signed out goes to sign-in, anyone who is not an admin goes home.
+  // (The database re-checks on every call, so this is only the front door.)
+  if (path.startsWith("/admin")) {
+    if (!signedIn) return redirectTo("/login");
+    const { data: isAdmin } = await supabase.rpc("is_admin");
+    return isAdmin === true ? response : redirectTo("/");
+  }
+
   const needsRole = path.startsWith("/dashboard") || path === "/" || path === "/login" || path === "/signup";
   if (needsRole && signedIn) {
     // RLS only returns the signed-in user's own membership rows.
@@ -50,5 +58,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/", "/login", "/signup", "/dashboard/:path*"],
+  matcher: ["/", "/login", "/signup", "/dashboard/:path*", "/admin/:path*"],
 };

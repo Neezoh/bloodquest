@@ -6,6 +6,7 @@ import { Suspense } from "react";
 import AccountSync from "@/components/AccountSync";
 import AppShell from "@/components/AppShell";
 import SoundEffects from "@/components/SoundEffects";
+import VisitTracker from "@/components/VisitTracker";
 
 const pixelBody = Pixelify_Sans({ variable: "--font-pixel-body", subsets: ["latin"] });
 const pixelHead = Press_Start_2P({ variable: "--font-pixel-head", weight: "400", subsets: ["latin"] });
@@ -56,6 +57,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className="min-h-full font-sans text-lg">
         <SoundEffects />
         <AccountSync />
+        <Suspense fallback={null}>
+          <VisitTracker />
+        </Suspense>
         <Suspense fallback={null}>
           <AppShell>{children}</AppShell>
         </Suspense>

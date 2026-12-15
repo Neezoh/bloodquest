@@ -1,6 +1,7 @@
 import Link from "next/link";
 import EventCard from "@/components/EventCard";
 import FirstTimerBanner from "@/app/first-timer/_components/FirstTimerBanner";
+import DocSays from "@/components/DocSays";
 import DonorHero from "@/components/DonorHero";
 import SocialLinks from "@/components/SocialLinks";
 import { events } from "@/lib/sample-data";
@@ -8,6 +9,8 @@ import { events } from "@/lib/sample-data";
 export default function Home() {
   return (
     <div className="space-y-8">
+      <DocSays />
+
       <DonorHero />
 
       <FirstTimerBanner />
