@@ -55,7 +55,7 @@ async function load() {
 
   const metaName = typeof user.user_metadata?.nickname === "string" ? user.user_metadata.nickname.trim() : "";
   // Accounts made before the sign-up trigger existed have no profile row yet: create it.
-  if (!profile) await supabase.from("profiles").upsert({ id: user.id, nickname: metaName || null });
+  if (!profile) await supabase.from("profiles").upsert({ id: user.id, nickname: metaName || null }, { onConflict: "id", ignoreDuplicates: true });
 
   let lastDonation: string | null = null;
   const eventIds = (regs ?? []).map((r) => r.event_id);
