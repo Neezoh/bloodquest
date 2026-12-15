@@ -4,7 +4,7 @@
 // Only admins get data: every call below is re-checked in the database (supabase/migrations/0008_admin.sql).
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
-import type { AdminOverview } from "@/lib/supabase/database.types";
+import type { AdminComment, AdminOverview } from "@/lib/supabase/database.types";
 
 const KIND_LABEL: Record<string, string> = { hospital: "Hospital", ngo: "NGO", corporate: "Company", college: "College" };
 
@@ -35,6 +35,7 @@ function SpotsBar({ label, taken, capacity }: { label: string; taken: number; ca
 
 export default function AdminPage() {
   const [data, setData] = useState<AdminOverview | null>(null);
+  const [comments, setComments] = useState<AdminComment[]>([]);
   const [error, setError] = useState("");
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
@@ -58,6 +59,11 @@ export default function AdminPage() {
         setData(overview);
         setDonorCap(String(overview.signups.donor.capacity));
         setOrganiserCap(String(overview.signups.organiser.capacity));
+      });
+    createClient()
+      .rpc("admin_announcement_comments")
+      .then(({ data: list }) => {
+        if (active) setComments(list ?? []);
       });
     return () => {
       active = false;
@@ -209,6 +215,33 @@ export default function AdminPage() {
             </div>
           </form>
         </div>
+      </section>
+
+      <section aria-labelledby="comments-title" className="space-y-4">
+        <h2 id="comments-title" className="px-h text-xs">Comments on the announcement ({comments.length})</h2>
+        {comments.length === 0 ? (
+          <p className="px-card p-4 text-muted">No comments yet.</p>
+        ) : (
+          <ul className="space-y-3">
+            {comments.map((c) => (
+              <li key={c.id} className={`px-card flex flex-wrap items-center justify-between gap-3 p-4 ${c.hidden ? "opacity-60" : ""}`}>
+                <div className="min-w-0">
+                  <p className="px-h text-[0.5rem] text-maroon">{c.nickname} <span className="text-muted normal-case">· {c.email}</span></p>
+                  <p className="mt-1 break-words whitespace-pre-line">{c.message}</p>
+                  {c.hidden && <p className="px-h mt-1 text-[0.5rem]">Hidden from members</p>}
+                </div>
+                <button
+                  type="button"
+                  disabled={busy}
+                  className="px-btn px-btn-light disabled:opacity-60"
+                  onClick={() => void run(() => supabase.rpc("admin_set_comment_hidden", { p_comment_id: c.id, p_hidden: !c.hidden }), c.hidden ? "Comment shown again." : "Comment hidden.")}
+                >
+                  {c.hidden ? "Show" : "Hide"}
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
     </div>
   );
