@@ -47,7 +47,11 @@ export async function proxy(request: NextRequest) {
     // RLS only returns the signed-in user's own membership rows.
     const { data: memberships } = await supabase.from("organisation_members").select("profile_id").limit(1);
     const isOrganiser = Boolean(memberships && memberships.length > 0);
-    if (path === "/login" || path === "/signup") return redirectTo(isOrganiser ? "/dashboard" : "/");
+    if (path === "/login" || path === "/signup") {
+      // Already signed in: admins go to the admin page, organisers to their HQ, everyone else home.
+      const { data: isAdmin } = await supabase.rpc("is_admin");
+      return redirectTo(isAdmin === true ? "/admin" : isOrganiser ? "/dashboard" : "/");
+    }
     if (path === "/" && isOrganiser) return redirectTo("/dashboard");
     if (path.startsWith("/dashboard") && !isOrganiser) return redirectTo("/");
   } else if (path === "/" || path.startsWith("/dashboard")) {
