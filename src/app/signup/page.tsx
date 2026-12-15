@@ -56,13 +56,19 @@ export default function SignupPage() {
     });
     setBusy(false);
     if (signUpError) {
-      setError(
-        signUpError.code === "over_email_send_rate_limit"
-          ? "Too many sign-ups right now. Please try again in a little while."
-          : signUpError.code === "weak_password"
-            ? "That password is too easy to guess. Try a longer one."
-            : "We couldn't create your account. Check your details and try again.",
-      );
+      const messages: Record<string, string> = {
+        over_email_send_rate_limit: "Too many sign-ups right now. Please try again in a little while.",
+        over_request_rate_limit: "Too many attempts. Please wait a minute and try again.",
+        weak_password: "That password is too easy to guess. Try a longer one.",
+        email_address_invalid: "That email address doesn't look valid. Check it and try again.",
+        email_address_not_authorized: "We can't send email to that address yet. Please contact the BloodQuest team.",
+        signup_disabled: "Sign-ups are closed right now. Please try again later.",
+        user_already_exists: "That email already has an account. Try logging in instead.",
+        email_exists: "That email already has an account. Try logging in instead.",
+      };
+      // The error code is shown so a tester can tell the team exactly what went wrong.
+      const code = signUpError.code ?? `status ${signUpError.status ?? "unknown"}`;
+      setError(`${messages[signUpError.code ?? ""] ?? "We couldn't create your account. Please try again in a few minutes."} (${code})`);
       return;
     }
     setSentTo(email);
