@@ -77,9 +77,13 @@ export default function LoginPage() {
       return;
     }
     // Organisers land on their HQ; donors on the home page.
-    const { data: memberships } = await supabase.from("organisation_members").select("profile_id").limit(1);
+    // Admins go straight to the admin page; organisers to their HQ; everyone else to the home page.
+    const [{ data: isAdmin }, { data: memberships }] = await Promise.all([
+      supabase.rpc("is_admin"),
+      supabase.from("organisation_members").select("profile_id").limit(1),
+    ]);
     setBusy(false);
-    router.push(memberships && memberships.length > 0 ? "/dashboard" : "/");
+    router.push(isAdmin === true ? "/admin" : memberships && memberships.length > 0 ? "/dashboard" : "/");
     router.refresh();
   }
 
