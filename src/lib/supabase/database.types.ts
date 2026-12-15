@@ -36,6 +36,9 @@ type MobileBloodDriveInsert = {
   donor_information?: string | null;
 };
 
+export type AnnouncementComment = { id: string; nickname: string; message: string; created_at: string; mine: boolean };
+export type AdminComment = { id: string; nickname: string; email: string; message: string; hidden: boolean; created_at: string };
+
 export type AdminOverview = {
   visits: {
     total: number;
@@ -146,7 +149,13 @@ export type Database = {
       // supabase/migrations/0008_admin.sql
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean };
       record_visit: { Args: { p_visitor: string; p_path: string }; Returns: undefined };
-      latest_announcement: { Args: Record<PropertyKey, never>; Returns: { message: string; created_at: string } | null };
+      latest_announcement: { Args: Record<PropertyKey, never>; Returns: { id: string; message: string; created_at: string } | null };
+      // supabase/migrations/0009_announcement_comments.sql
+      announcement_comments: { Args: { p_announcement_id: string }; Returns: AnnouncementComment[] };
+      add_announcement_comment: { Args: { p_announcement_id: string; p_message: string }; Returns: undefined };
+      delete_my_announcement_comment: { Args: { p_comment_id: string }; Returns: undefined };
+      admin_announcement_comments: { Args: Record<PropertyKey, never>; Returns: AdminComment[] };
+      admin_set_comment_hidden: { Args: { p_comment_id: string; p_hidden: boolean }; Returns: undefined };
       post_announcement: { Args: { p_message: string }; Returns: undefined };
       clear_announcement: { Args: Record<PropertyKey, never>; Returns: undefined };
       admin_overview: { Args: Record<PropertyKey, never>; Returns: AdminOverview };
