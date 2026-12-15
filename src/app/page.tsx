@@ -1,9 +1,8 @@
 import Link from "next/link";
-import EventCard from "@/components/EventCard";
+import AvailableQuests from "@/components/AvailableQuests";
 import FirstTimerBanner from "@/app/first-timer/_components/FirstTimerBanner";
 import DonorHero from "@/components/DonorHero";
 import SocialLinks from "@/components/SocialLinks";
-import { events } from "@/lib/sample-data";
 
 export default function Home() {
   return (
@@ -12,12 +11,7 @@ export default function Home() {
 
       <FirstTimerBanner />
 
-      <section>
-        <h2 className="px-h mb-4 text-xs md:text-sm">Available quests</h2>
-        <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-          {events.map((e) => <EventCard key={e.id} event={e} />)}
-        </div>
-      </section>
+      <AvailableQuests />
 
       <SocialLinks />
 
