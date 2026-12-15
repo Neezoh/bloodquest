@@ -15,13 +15,15 @@ export type DonorSnapshot = {
   userId: string | null;
   name: string;
   bloodType: BloodType | null;
+  /** Whether other players can open this person's profile. */
+  publicProfile: boolean;
   /** Check-ins an organiser has recorded for this donor. */
   donations: number;
   /** Date (YYYY-MM-DD) of the latest recorded donation, or null if none yet. */
   lastDonation: string | null;
 };
 
-const LOADING: DonorSnapshot = { status: "loading", userId: null, name: "Hero", bloodType: null, donations: 0, lastDonation: null };
+const LOADING: DonorSnapshot = { status: "loading", userId: null, name: "Hero", bloodType: null, publicProfile: true, donations: 0, lastDonation: null };
 const SIGNED_OUT: DonorSnapshot = { ...LOADING, status: "signed-out" };
 
 export const levelFor = (donations: number) => 1 + Math.floor(donations / DONATIONS_PER_LEVEL);
@@ -48,8 +50,10 @@ async function load() {
   const user = session?.user;
   if (!user) return set(SIGNED_OUT);
 
-  const [{ data: profile }, { data: regs }] = await Promise.all([
+  const [{ data: profile }, { data: privacy }, { data: regs }] = await Promise.all([
     supabase.from("profiles").select("nickname, blood_type").eq("id", user.id).maybeSingle(),
+    // Separate query: if the privacy column has not been added to the database yet, this fails alone and the rest still loads.
+    supabase.from("profiles").select("public_profile").eq("id", user.id).maybeSingle(),
     supabase.from("registrations").select("event_id").eq("profile_id", user.id).eq("attended", true),
   ]);
 
@@ -70,6 +74,7 @@ async function load() {
     userId: user.id,
     name: profile?.nickname?.trim() || metaName || user.email?.split("@")[0] || "Hero",
     bloodType: BLOOD_TYPES.includes(stored as BloodType) ? (stored as BloodType) : null,
+    publicProfile: privacy?.public_profile ?? true,
     donations: eventIds.length,
     lastDonation,
   });
@@ -97,6 +102,15 @@ export function useDonor() {
 
 /** For code outside React components (the hero store). */
 export const getDonorSnapshot = () => snapshot;
+
+export async function savePublicProfile(value: boolean) {
+  const { userId } = snapshot;
+  if (!userId) return { ok: false as const, error: "Sign in to change this." };
+  const { error } = await createClient().from("profiles").update({ public_profile: value }).eq("id", userId);
+  if (error) return { ok: false as const, error: "Could not save. Please try again." };
+  set({ ...snapshot, publicProfile: value });
+  return { ok: true as const };
+}
 
 export async function saveBloodType(bloodType: BloodType | null) {
   const { userId } = snapshot;

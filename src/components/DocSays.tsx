@@ -2,8 +2,11 @@
 
 // Doc, the mascot, with a speech bubble showing the latest announcement from the BloodQuest team
 // (posted on the admin page), and comments from members. Uses the existing Mascot as it is.
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import Mascot from "@/components/Mascot";
+import HeroSprite from "@/app/profile/_components/HeroSprite";
+import { findHero } from "@/app/profile/_lib/heroes";
 import { createClient } from "@/lib/supabase/client";
 import type { AnnouncementComment } from "@/lib/supabase/database.types";
 
@@ -102,43 +105,68 @@ export default function DocSays() {
       </div>
 
       {announcement && open && (
-        <div className="px-card space-y-4 p-4">
+        <div className="px-card space-y-3 p-3">
           {comments.length === 0 ? (
-            <p className="text-muted">No comments yet. Be the first!</p>
+            <p className="px-2 text-sm text-muted">No comments yet. Be the first!</p>
           ) : (
-            <ul className="space-y-3">
-              {comments.map((c) => (
-                <li key={c.id} className="border-4 border-ink bg-white p-3">
-                  <div className="flex items-baseline justify-between gap-2">
-                    <span className="px-h text-[0.5rem] text-maroon">{c.nickname}{c.mine ? " (you)" : ""}</span>
-                    <span className="text-xs text-muted">{new Date(c.created_at).toLocaleDateString("en-MY", { day: "numeric", month: "short" })}</span>
-                  </div>
-                  <p className="mt-1 break-words whitespace-pre-line">{c.message}</p>
-                  {c.mine && (
-                    <button type="button" onClick={() => void remove(c.id)} className="mt-1 min-h-11 text-sm underline underline-offset-4">
-                      Delete my comment
-                    </button>
-                  )}
-                </li>
-              ))}
+            <ul className="max-h-64 space-y-2 overflow-y-auto pr-1" aria-label="Comments">
+              {comments.map((c) => {
+                const avatar = (
+                  <span className="flex size-10 shrink-0 items-center justify-center border-4 border-ink bg-blush">
+                    <HeroSprite hero={findHero(c.hero_id)} size={26} />
+                  </span>
+                );
+                return (
+                  <li key={c.id} className="flex items-start gap-2">
+                    {c.profile_id ? (
+                      <Link href={`/u/${c.profile_id}`} aria-label={`Visit ${c.nickname}'s profile`} className="shrink-0 hover:brightness-95">
+                        {avatar}
+                      </Link>
+                    ) : (
+                      avatar
+                    )}
+                    <div className="min-w-0 flex-1 border-4 border-ink bg-white px-2 py-1">
+                      <p className="flex items-baseline justify-between gap-2">
+                        {c.profile_id ? (
+                          <Link href={`/u/${c.profile_id}`} className="px-h truncate text-[0.45rem] text-maroon underline underline-offset-2">
+                            {c.nickname}{c.mine ? " (you)" : ""}
+                          </Link>
+                        ) : (
+                          <span className="px-h truncate text-[0.45rem] text-maroon">{c.nickname}{c.mine ? " (you)" : ""}</span>
+                        )}
+                        <span className="shrink-0 text-xs text-muted">
+                          {new Date(c.created_at).toLocaleDateString("en-MY", { day: "numeric", month: "short" })}
+                        </span>
+                      </p>
+                      <p className="break-words text-sm leading-snug">{c.message}</p>
+                      {c.mine && (
+                        <button type="button" onClick={() => void remove(c.id)} className="min-h-6 text-xs text-muted underline underline-offset-2">
+                          delete
+                        </button>
+                      )}
+                    </div>
+                  </li>
+                );
+              })}
             </ul>
           )}
           <form onSubmit={send} className="space-y-2">
-            <label className="block">
-              <span className="px-h text-[0.55rem]">Your comment ({text.length}/200)</span>
-              <textarea
+            <div className="flex gap-2">
+              <input
                 required
                 maxLength={200}
                 value={text}
                 onChange={(e) => setText(e.target.value)}
-                className="px-input mt-2 min-h-20 py-3"
-                placeholder="Say something kind. Please don't share personal details."
+                aria-label="Your comment"
+                className="px-input min-w-0 flex-1"
+                placeholder="Say something kind…"
               />
-            </label>
-            {note && <p role="alert" className="border-4 border-ink bg-brand px-3 py-2 text-white">{note}</p>}
-            <button type="submit" disabled={busy || text.trim().length === 0} className="px-btn px-btn-brand disabled:opacity-60">
-              {busy ? "Sending…" : "Post comment"}
-            </button>
+              <button type="submit" disabled={busy || text.trim().length === 0} className="px-btn px-btn-brand shrink-0 px-4! disabled:opacity-60">
+                {busy ? "…" : "Send"}
+              </button>
+            </div>
+            <p className="px-1 text-xs text-muted">{text.length}/200 · please don&apos;t share personal details</p>
+            {note && <p role="alert" className="border-4 border-ink bg-brand px-3 py-2 text-sm text-white">{note}</p>}
           </form>
         </div>
       )}
