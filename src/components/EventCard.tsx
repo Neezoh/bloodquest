@@ -8,9 +8,11 @@ import { getTodayInMalaysia } from "@/lib/event-dates";
 export default function EventCard({ event }: { event: DonationEvent }) {
   const left = event.slots - event.registered;
   const date = new Date(event.date).toLocaleDateString("en-MY", { day: "numeric", month: "short" });
-  const completed = event.date < getTodayInMalaysia();
-  const capacity = Math.min(100, Math.round((event.registered / event.slots) * 100));
   const accepted = useAccepted(event.id);
+  // A quest that has passed is only "Completed" for someone who joined it; for everyone else it simply ended.
+  const ended = event.date < getTodayInMalaysia();
+  const completed = ended && accepted;
+  const capacity = Math.min(100, Math.round((event.registered / event.slots) * 100));
 
   return (
     <Link
@@ -21,8 +23,8 @@ export default function EventCard({ event }: { event: DonationEvent }) {
         <span className="px-h text-[0.6rem] text-brand">{date}</span>
         <span className="flex flex-wrap justify-end gap-2">
           <AcceptedBadge questId={event.id} />
-          <span className={`px-h border-2 border-ink px-2 py-1 text-[0.45rem] ${completed ? "bg-blush" : "bg-gold"}`}>
-            {completed ? "Completed" : "Available"}
+          <span className={`px-h border-2 border-ink px-2 py-1 text-[0.45rem] ${ended ? "bg-blush" : "bg-gold"}`}>
+            {completed ? "Completed" : ended ? "Ended" : "Available"}
           </span>
         </span>
       </div>

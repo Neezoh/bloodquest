@@ -19,7 +19,8 @@ export default function QuestBoard({ events }: { events: DonationEvent[] }) {
   const { today, activeEvent, isAccepted } = useQuestRegistration();
   const [filter, setFilter] = useState<QuestFilter>("all");
 
-  const completedEvents = events.filter((event) => event.date < today);
+  // "Completed" means the donor joined the quest and its date has passed. Other past quests just ended.
+  const completedEvents = events.filter((event) => event.date < today && isAccepted(event.id));
   const upcomingEvents = events.filter((event) => event.date >= today);
   const acceptedEvents = events.filter((event) => isAccepted(event.id));
   const availableCount = upcomingEvents.filter(
@@ -80,7 +81,7 @@ export default function QuestBoard({ events }: { events: DonationEvent[] }) {
               ? "You haven't accepted any quests yet. Open a quest and tap Accept quest."
               : filter === "upcoming"
                 ? "There are no upcoming quests."
-                : "There are no completed quests yet."}
+                : "You have not completed a quest yet. Join one and it will show here once it is done."}
           </p>
           {filter === "accepted" && (
             <button type="button" className="px-btn px-btn-brand" onClick={() => setFilter("upcoming")}>
