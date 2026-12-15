@@ -2,6 +2,7 @@ import Link from "next/link";
 import EventCard from "@/components/EventCard";
 import FirstTimerBanner from "@/app/first-timer/_components/FirstTimerBanner";
 import PixelDrop from "@/components/PixelDrop";
+import SocialLinks from "@/components/SocialLinks";
 import { donor, events } from "@/lib/sample-data";
 
 export default function Home() {
@@ -37,6 +38,8 @@ export default function Home() {
           {events.map((e) => <EventCard key={e.id} event={e} />)}
         </div>
       </section>
+
+      <SocialLinks />
 
       <p className="text-center text-sm text-muted">
         Testing the app? <Link href="/feedback" className="underline">Give feedback</Link>
