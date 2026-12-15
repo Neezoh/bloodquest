@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import PixelDrop from "@/components/PixelDrop";
 import AlertBell from "@/components/reminders/AlertBell";
 import LogoutButton from "@/components/LogoutButton";
+import OrganiserRequestNotice from "@/components/OrganiserRequestNotice";
 import { SoundToggle } from "@/components/SoundEffects";
 import TabMascot from "@/components/TabMascot";
 import { useRole } from "@/lib/use-role";
@@ -75,7 +76,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const active = (href: string) => (exact(href) ? pathname === href : pathname.startsWith(href));
   const activeTab = Math.max(0, menu.findIndex((t) => active(t.href)));
   // The sign-in page is a full-screen title screen: no header, tab bar or side menu around it.
-  if (pathname === "/login") {
+  if (pathname === "/login" || pathname === "/signup") {
     return (
       <div className="min-h-screen">
         {children}
@@ -141,6 +142,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
             <OrganiserBadge variant="strip" />
           </div>
         )}
+        <OrganiserRequestNotice />
         <main className="mx-auto max-w-5xl p-4 pb-32 md:p-8 lg:pt-4 lg:pb-8">{children}</main>
       </div>
 

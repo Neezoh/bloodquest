@@ -34,12 +34,12 @@ export async function proxy(request: NextRequest) {
     return redirect;
   };
 
-  const needsRole = path.startsWith("/dashboard") || path === "/" || path === "/login";
+  const needsRole = path.startsWith("/dashboard") || path === "/" || path === "/login" || path === "/signup";
   if (needsRole && signedIn) {
     // RLS only returns the signed-in user's own membership rows.
     const { data: memberships } = await supabase.from("organisation_members").select("profile_id").limit(1);
     const isOrganiser = Boolean(memberships && memberships.length > 0);
-    if (path === "/login") return redirectTo(isOrganiser ? "/dashboard" : "/");
+    if (path === "/login" || path === "/signup") return redirectTo(isOrganiser ? "/dashboard" : "/");
     if (path === "/" && isOrganiser) return redirectTo("/dashboard");
     if (path.startsWith("/dashboard") && !isOrganiser) return redirectTo("/");
   } else if (path === "/" || path.startsWith("/dashboard")) {
@@ -50,5 +50,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/", "/login", "/dashboard/:path*"],
+  matcher: ["/", "/login", "/signup", "/dashboard/:path*"],
 };
