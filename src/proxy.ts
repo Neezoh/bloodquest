@@ -26,6 +26,7 @@ export async function proxy(request: NextRequest) {
   const { data: claimsData } = await supabase.auth.getClaims();
   const signedIn = Boolean(claimsData?.claims);
   const path = request.nextUrl.pathname;
+  const userId = typeof claimsData?.claims?.sub === "string" ? claimsData.claims.sub : null;
 
   const redirectTo = (target: string) => {
     const redirect = NextResponse.redirect(new URL(target, request.url));
@@ -39,8 +40,17 @@ export async function proxy(request: NextRequest) {
   if (path.startsWith("/admin")) {
     if (!signedIn) return redirectTo("/login");
     const { data: isAdmin } = await supabase.rpc("is_admin");
-    return isAdmin === true ? response : redirectTo("/");
+    if (isAdmin === true) {
+      // Remember "this account is an admin" so donor pages can send it back here without a database call.
+      response.cookies.set("bq_admin", userId ?? "", { path: "/", maxAge: 60 * 60 * 24 * 30, sameSite: "lax", secure: true });
+      return response;
+    }
+    response.cookies.set("bq_admin", "", { path: "/", maxAge: 0 });
+    return redirectTo("/");
   }
+
+  // Admins stay in the admin area: any donor page sends a signed-in admin to /admin.
+  if (signedIn && userId && request.cookies.get("bq_admin")?.value === userId) return redirectTo("/admin");
 
   const needsRole = path.startsWith("/dashboard") || path === "/" || path === "/login" || path === "/signup";
   if (needsRole && signedIn) {
@@ -62,5 +72,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/", "/login", "/signup", "/dashboard/:path*", "/admin/:path*"],
+  matcher: ["/", "/login", "/signup", "/dashboard/:path*", "/admin/:path*", "/events/:path*", "/badges/:path*", "/profile/:path*", "/feedback/:path*", "/first-timer/:path*"],
 };

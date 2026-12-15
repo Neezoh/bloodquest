@@ -8,6 +8,7 @@ import Mascot, { type MascotFrame } from "@/components/Mascot";
 import PixelDrop from "@/components/PixelDrop";
 import SocialLinks from "@/components/SocialLinks";
 import { createClient } from "@/lib/supabase/client";
+import { setAdminFlag } from "@/lib/admin-flag";
 import { useSignupSpots } from "@/lib/use-signup-spots";
 import { useQueryParam } from "@/lib/use-query-param";
 import { useRole } from "@/lib/use-role";
@@ -63,7 +64,7 @@ export default function LoginPage() {
     setError(null);
     setBusy(true);
     const supabase = createClient();
-    const { error: signInError } = await supabase.auth.signInWithPassword({
+    const { data: signedIn, error: signInError } = await supabase.auth.signInWithPassword({
       email: email.trim(),
       password,
     });
@@ -83,6 +84,7 @@ export default function LoginPage() {
       supabase.from("organisation_members").select("profile_id").limit(1),
     ]);
     setBusy(false);
+    if (isAdmin === true && signedIn.user) setAdminFlag(signedIn.user.id);
     router.push(isAdmin === true ? "/admin" : memberships && memberships.length > 0 ? "/dashboard" : "/");
     router.refresh();
   }
