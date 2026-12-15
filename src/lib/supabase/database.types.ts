@@ -36,7 +36,24 @@ type MobileBloodDriveInsert = {
   donor_information?: string | null;
 };
 
-export type AnnouncementComment = { id: string; nickname: string; message: string; created_at: string; mine: boolean };
+export type AnnouncementComment = {
+  id: string;
+  nickname: string;
+  message: string;
+  created_at: string;
+  mine: boolean;
+  /** null when the commenter keeps their profile private */
+  profile_id: string | null;
+  hero_id: string;
+};
+export type PublicProfile = {
+  id: string;
+  nickname: string;
+  hero_id: string;
+  equipped: { gear?: string; aura?: string; habitat?: string };
+  donations: number;
+  is_public: boolean;
+};
 export type AdminComment = { id: string; nickname: string; email: string; message: string; hidden: boolean; created_at: string };
 
 export type AdminOverview = {
@@ -97,9 +114,9 @@ export type Database = {
         Relationships: [];
       };
       profiles: {
-        Row: { id: string; nickname: string | null; blood_type: string | null; signup_role: "donor" | "organiser" | null };
+        Row: { id: string; nickname: string | null; blood_type: string | null; signup_role: "donor" | "organiser" | null; public_profile: boolean };
         Insert: { id: string; nickname?: string | null; blood_type?: string | null };
-        Update: { nickname?: string | null; blood_type?: string | null };
+        Update: { nickname?: string | null; blood_type?: string | null; public_profile?: boolean };
         Relationships: [];
       };
       // supabase/migrations/0006_donor_state.sql: each person's saved game state (own row only)
@@ -151,6 +168,8 @@ export type Database = {
       record_visit: { Args: { p_visitor: string; p_path: string }; Returns: undefined };
       latest_announcement: { Args: Record<PropertyKey, never>; Returns: { id: string; message: string; created_at: string } | null };
       // supabase/migrations/0009_announcement_comments.sql
+      // supabase/migrations/0011_public_profiles.sql
+      public_profile: { Args: { p_profile_id: string }; Returns: PublicProfile | null };
       announcement_comments: { Args: { p_announcement_id: string }; Returns: AnnouncementComment[] };
       add_announcement_comment: { Args: { p_announcement_id: string; p_message: string }; Returns: undefined };
       delete_my_announcement_comment: { Args: { p_comment_id: string }; Returns: undefined };
