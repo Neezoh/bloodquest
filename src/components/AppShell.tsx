@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import PixelDrop from "@/components/PixelDrop";
 import AlertBell from "@/components/reminders/AlertBell";
+import AdminShell from "@/components/AdminShell";
 import LogoutButton from "@/components/LogoutButton";
 import OrganiserRequestNotice from "@/components/OrganiserRequestNotice";
 import { SoundToggle } from "@/components/SoundEffects";
@@ -75,6 +76,8 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const exact = (href: string) => href === "/" || href === "/dashboard";
   const active = (href: string) => (exact(href) ? pathname === href : pathname.startsWith(href));
   const activeTab = Math.max(0, menu.findIndex((t) => active(t.href)));
+  // The admin area has its own frame, separate from the donor and organiser screens.
+  if (pathname.startsWith("/admin")) return <AdminShell>{children}</AdminShell>;
   // The sign-in page is a full-screen title screen: no header, tab bar or side menu around it.
   if (pathname === "/login" || pathname === "/signup") {
     return (

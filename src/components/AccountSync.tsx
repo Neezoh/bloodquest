@@ -4,6 +4,7 @@
 // account, so it follows them to any device, and keeps one person's progress from leaking to the next
 // person who uses the same browser. Invisible: renders nothing.
 import { useEffect } from "react";
+import { clearAdminFlag } from "@/lib/admin-flag";
 import { createClient } from "@/lib/supabase/client";
 
 const KEYS = ["bq.reminders.v1", "bq.hero.v1", "bq.firsttimer.v1"];
@@ -80,6 +81,7 @@ export default function AccountSync() {
     void begin();
     const { data: sub } = supabase.auth.onAuthStateChange((event) => {
       if (event === "SIGNED_OUT") {
+        clearAdminFlag();
         window.clearInterval(timer);
         userId = null;
         lastPushed = "";
