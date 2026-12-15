@@ -1,4 +1,5 @@
--- Sign-up limit: 25 donor spots and 25 organiser spots (change the numbers in public.signup_limits any time).
+-- Sign-up limit: 50 early-access spots, split 90% donors (45) and 10% organisers (5).
+-- Change the numbers in public.signup_limits any time.
 -- Enforced in the database, so the page cannot be tricked. Run after 0001-0006 in the Supabase SQL Editor.
 -- Note: a spot is taken when someone signs up (before they confirm their email). Delete a fake or unused
 -- account under Authentication > Users and its spot is freed.
@@ -19,8 +20,8 @@ create table if not exists public.signup_limits (
   role text primary key check (role in ('donor', 'organiser')),
   capacity integer not null check (capacity >= 0)
 );
-insert into public.signup_limits (role, capacity) values ('donor', 25), ('organiser', 25)
-on conflict (role) do nothing;
+insert into public.signup_limits (role, capacity) values ('donor', 45), ('organiser', 5)
+on conflict (role) do update set capacity = excluded.capacity;
 
 alter table public.signup_limits enable row level security;
 revoke all on table public.signup_limits from anon, authenticated;
