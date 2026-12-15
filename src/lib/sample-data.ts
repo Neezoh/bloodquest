@@ -18,15 +18,6 @@ export const events: DonationEvent[] = [
   { id: "e3", title: "Corporate CSR Challenge", organiser: "Sample Sdn Bhd", date: "2026-12-20", location: "Head Office Lobby", slots: 80, registered: 40, attended: 0 },
 ];
 
-export const donor = {
-  name: "Sample Donor",
-  bloodType: "O+" as BloodType,
-  donations: 3,
-  level: 2,
-  nextLevelAt: 5,
-  lastDonation: "2026-08-14",
-};
-
 export const badges = [
   { id: "b1", name: "First Drop", description: "Complete your first donation", earned: true },
   { id: "b2", name: "Hat Trick", description: "Donate 3 times", earned: true },

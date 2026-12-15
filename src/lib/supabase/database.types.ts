@@ -74,6 +74,26 @@ export type Database = {
         Update: { nickname?: string | null; blood_type?: string | null };
         Relationships: [];
       };
+      // supabase/migrations/0006_donor_state.sql: each person's saved game state (own row only)
+      donor_state: {
+        Row: { profile_id: string; state: Record<string, string>; updated_at: string };
+        Insert: { profile_id: string; state?: Record<string, string>; updated_at?: string };
+        Update: { state?: Record<string, string>; updated_at?: string };
+        Relationships: [];
+      };
+      // supabase/migrations/0001_init.sql + 0003_attendance.sql (a donor reads only their own rows)
+      registrations: {
+        Row: { id: string; event_id: string; profile_id: string; attended: boolean };
+        Insert: { event_id: string; profile_id: string };
+        Update: never;
+        Relationships: [];
+      };
+      events: {
+        Row: { id: string; organisation_id: string | null; title: string; location: string | null; starts_at: string; slots: number };
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
       mobile_blood_drives: {
         Row: MobileBloodDrive;
         Insert: MobileBloodDriveInsert;

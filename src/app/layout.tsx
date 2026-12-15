@@ -3,6 +3,7 @@ import { Pixelify_Sans, Press_Start_2P } from "next/font/google";
 import localFont from "next/font/local";
 import "./globals.css";
 import { Suspense } from "react";
+import AccountSync from "@/components/AccountSync";
 import AppShell from "@/components/AppShell";
 import SoundEffects from "@/components/SoundEffects";
 
@@ -54,6 +55,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en" className={`${pixelBody.variable} ${pixelHead.variable} ${digitsHead.variable} ${digitsBody.variable} h-full antialiased`}>
       <body className="min-h-full font-sans text-lg">
         <SoundEffects />
+        <AccountSync />
         <Suspense fallback={null}>
           <AppShell>{children}</AppShell>
         </Suspense>

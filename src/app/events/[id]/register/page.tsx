@@ -8,7 +8,8 @@ import { useState, useSyncExternalStore } from "react";
 import PixelDrop from "@/components/PixelDrop";
 import QuestCancellation from "@/components/QuestCancellation";
 import { addCalendarMonths } from "@/lib/event-dates";
-import { donor, events } from "@/lib/sample-data";
+import { useDonor } from "@/lib/donor";
+import { events } from "@/lib/sample-data";
 import { acceptQuest, useQuestRegistration } from "@/lib/quest-registration";
 import {
   clearQuestOutcomes,
@@ -27,6 +28,7 @@ export default function RegisterPage() {
   const { id } = useParams<{ id: string }>();
   const event = events.find((e) => e.id === id);
   const { today, activeEvent, isAccepted } = useQuestRegistration();
+  const { lastDonation } = useDonor();
   const outcomeSnapshot = useSyncExternalStore(subscribeToQuestOutcomes, getQuestOutcomesSnapshot, getServerQuestOutcomesSnapshot);
   const [cancelMessage, setCancelMessage] = useState("");
   let outcomes: Record<string, QuestOutcome> = {};
@@ -56,13 +58,13 @@ export default function RegisterPage() {
     if (!donationEvent || donationEvent.date >= today) return latestDate;
     return !latestDate || donationEvent.date > latestDate ? donationEvent.date : latestDate;
   }, undefined);
-  const latestDonationDate =
-    successfulDonationDate && successfulDonationDate > donor.lastDonation ? successfulDonationDate : donor.lastDonation;
-  const earliestNextDonation = addCalendarMonths(latestDonationDate, 3);
+  // The wait is counted from the latest donation: one recorded on the account, or one the organiser just marked.
+  const latestDonationDate = [successfulDonationDate, lastDonation].filter((d): d is string => Boolean(d)).sort().pop();
+  const earliestNextDonation = latestDonationDate ? addCalendarMonths(latestDonationDate, 3) : "";
   const successCooldownApplies = Boolean(
-    successfulDonationDate && successfulDonationDate >= donor.lastDonation && today < addCalendarMonths(successfulDonationDate, 3),
+    successfulDonationDate && (!lastDonation || successfulDonationDate >= lastDonation) && today < addCalendarMonths(successfulDonationDate, 3),
   );
-  const cooldownApplies = today < earliestNextDonation;
+  const cooldownApplies = Boolean(earliestNextDonation) && today < earliestNextDonation;
 
   if (isAccepted(event.id))
     return (
@@ -114,7 +116,7 @@ export default function RegisterPage() {
         <p>
           {successCooldownApplies
             ? "You have donated blood, wait another 3 months after successful donation before accepting another quest."
-            : "Based on the sample profile's last recorded whole-blood donation, you can accept another quest from"}{" "}
+            : "Based on your last recorded whole-blood donation, you can accept another quest from"}{" "}
           <strong>{formatDate(earliestNextDonation)}</strong>.
         </p>
         <p className="text-muted">

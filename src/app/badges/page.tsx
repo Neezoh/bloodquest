@@ -1,7 +1,16 @@
+"use client";
+
 import PixelDrop from "@/components/PixelDrop";
-import { badges } from "@/lib/sample-data";
+import { useDonor } from "@/lib/donor";
+import { badges as catalogue } from "@/lib/sample-data";
+
+// Which badges this donor has earned, from the donations recorded on their account.
+// (Squad Goals and Lifesaver need team challenges and emergency alerts, which are not live yet.)
+const earnedAt: Record<string, number> = { b1: 1, b2: 3, b3: 5, b6: 2 };
 
 export default function BadgesPage() {
+  const { donations } = useDonor();
+  const badges = catalogue.map((b) => ({ ...b, earned: b.id in earnedAt && donations >= earnedAt[b.id] }));
   const earned = badges.filter((b) => b.earned).length;
   const progress = badges.length === 0 ? 0 : Math.round((earned / badges.length) * 100);
 

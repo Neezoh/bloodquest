@@ -7,7 +7,7 @@
 // LEVEL and DONATIONS come from donor data and are never written here, so spending cannot lower them.
 import { useSyncExternalStore } from "react";
 import { firstTimerBonus, useFirstTimerBonus } from "@/lib/first-timer/store";
-import { donor } from "@/lib/sample-data";
+import { donorStats, getDonorSnapshot, useDonor } from "@/lib/donor";
 import { DEFAULT_HERO_ID, findHero, isUnlocked } from "./heroes";
 import { findItem, type CosmeticKind, type ShopItem } from "./shop";
 
@@ -77,26 +77,27 @@ function subscribe(listener: () => void) {
 }
 
 /** `extra` is the one-time First-Timer Quest bonus (see src/lib/first-timer/store.ts). */
-export function earnedPoints(extra = 0, donations = donor.donations) {
+export function earnedPoints(extra = 0, donations = getDonorSnapshot().donations) {
   return donations * POINTS_PER_DONATION + DEMO_BONUS_POINTS + extra;
 }
 
-export function spendablePoints(state: HeroState, extra = 0) {
+export function spendablePoints(state: HeroState, extra = 0, donations = getDonorSnapshot().donations) {
   const spent = state.purchases.reduce((sum, p) => sum + p.cost, 0);
-  return Math.max(0, earnedPoints(extra) - spent);
+  return Math.max(0, earnedPoints(extra, donations) - spent);
 }
 
 export function useHero() {
   const state = useSyncExternalStore(subscribe, read, () => DEFAULT_STATE);
   const extra = useFirstTimerBonus();
-  return { state, earned: earnedPoints(extra), spendable: spendablePoints(state, extra) };
+  const { donations } = useDonor();
+  return { state, earned: earnedPoints(extra, donations), spendable: spendablePoints(state, extra, donations) };
 }
 
 // ---- actions ----
 
 export function equipHero(id: string) {
   const hero = findHero(id);
-  if (hero.id !== id || !isUnlocked(hero, donor)) return false;
+  if (hero.id !== id || !isUnlocked(hero, donorStats(getDonorSnapshot()))) return false;
   write({ ...read(), heroId: id });
   return true;
 }
