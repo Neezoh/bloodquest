@@ -53,6 +53,21 @@ export type Database = {
         Update: { name?: string };
         Relationships: [];
       };
+      // supabase/migrations/0005_signup.sql (read-only from the app; filed by the sign-up trigger)
+      organiser_requests: {
+        Row: {
+          id: string;
+          profile_id: string;
+          organisation_name: string;
+          organisation_kind: "hospital" | "ngo" | "corporate" | "college";
+          status: "pending" | "approved" | "rejected";
+          created_at: string;
+          decided_at: string | null;
+        };
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
       profiles: {
         Row: { id: string; nickname: string | null; blood_type: string | null };
         Insert: { id: string; nickname?: string | null; blood_type?: string | null };

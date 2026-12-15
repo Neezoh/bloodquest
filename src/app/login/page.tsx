@@ -7,20 +7,12 @@ import LogoutButton from "@/components/LogoutButton";
 import Mascot, { type MascotFrame } from "@/components/Mascot";
 import PixelDrop from "@/components/PixelDrop";
 import { createClient } from "@/lib/supabase/client";
+import { useQueryParam } from "@/lib/use-query-param";
 import { useRole } from "@/lib/use-role";
 
 const configured = Boolean(
   process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
 );
-
-// Shared throwaway accounts for user testing. They hold dummy data only and are
-// listed on the page on purpose. Remove this block before any real launch.
-const TEST_PASSWORD = "Quest-Test-2026!";
-const TEST_ACCOUNTS = [
-  { kind: "organiser", slot: "Organiser", email: "organiser1@bloodquest.test", note: "Sees the Attendance report" },
-  { kind: "donor", slot: "Donor 1", email: "donor1@bloodquest.test", note: "Donor test account" },
-  { kind: "donor", slot: "Donor 2", email: "donor2@bloodquest.test", note: "Donor test account" },
-] as const;
 
 // Blood drops floating in the background (decoration only). Positions are % of the screen.
 const DROPS = [
@@ -47,14 +39,6 @@ function WavingDoc() {
   return <Mascot frame={frame} scale={3} />;
 }
 
-function OrganiserIcon() {
-  return (
-    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="square" className="crisp" aria-hidden>
-      <path d="M4 20V10M10 20V4M16 20v-7M22 20H2" />
-    </svg>
-  );
-}
-
 export default function LoginPage() {
   const router = useRouter();
   const role = useRole();
@@ -62,6 +46,14 @@ export default function LoginPage() {
   const [busy, setBusy] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  // Messages from the email confirmation link (/auth/confirm).
+  const confirm = useQueryParam("confirm");
+  const notice =
+    confirm === "done"
+      ? "Your email is confirmed. Log in to continue."
+      : confirm === "failed"
+        ? "That confirmation link didn't work or has expired. Try logging in, or sign up again."
+        : null;
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -74,7 +66,11 @@ export default function LoginPage() {
     });
     if (signInError) {
       setBusy(false);
-      setError("That email and password did not work. Please try again.");
+      setError(
+        signInError.code === "email_not_confirmed"
+          ? "Please confirm your email first: open the link we sent you."
+          : "That email and password did not work. Please try again.",
+      );
       return;
     }
     // Organisers land on their HQ; donors on the home page.
@@ -123,7 +119,7 @@ export default function LoginPage() {
             className="absolute top-1/2 -left-[10px] size-3 -translate-y-1/2 rotate-45 border-b-4 border-l-4 border-ink bg-white"
           />
           <p className="px-h text-[0.55rem] leading-relaxed text-maroon">Welcome, hero!</p>
-          <p className="mt-1 text-sm text-muted">Pick a player, then hit Log in.</p>
+          <p className="mt-1 text-sm text-muted">Log in, or sign up to start your quest.</p>
         </div>
       </div>
 
@@ -150,47 +146,6 @@ export default function LoginPage() {
               </div>
             </div>
           )}
-
-          {/* Character select: the shared test accounts */}
-          <div>
-            <p className="px-h text-[0.6rem] text-maroon">Select player</p>
-            <p className="mt-1 text-sm text-muted">
-              BloodQuest is in user testing. Please do not enter real personal details.
-            </p>
-            <ul className="mt-3 space-y-3">
-              {TEST_ACCOUNTS.map((a) => {
-                const selected = email === a.email;
-                return (
-                  <li key={a.email}>
-                    <button
-                      type="button"
-                      aria-pressed={selected}
-                      onClick={() => {
-                        setEmail(a.email);
-                        setPassword(TEST_PASSWORD);
-                        setError(null);
-                      }}
-                      className={`flex w-full items-center gap-3 border-4 border-ink p-2 text-left focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-brand ${
-                        selected ? "bg-gold shadow-[4px_4px_0_#3a0f14]" : "bg-white hover:bg-blush"
-                      }`}
-                    >
-                      <span className="flex size-11 shrink-0 items-center justify-center border-4 border-ink bg-blush text-brand">
-                        {a.kind === "organiser" ? <OrganiserIcon /> : <PixelDrop size={20} />}
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <span className="px-h block text-[0.6rem]">{a.slot}</span>
-                        <span className="block break-all text-sm">{a.email}</span>
-                        <span className="block text-sm text-muted">{a.note}</span>
-                      </span>
-                      <span className="px-h shrink-0 pr-1 text-[0.5rem] text-brand" aria-hidden>
-                        {selected ? "Ready" : ""}
-                      </span>
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
 
           <form onSubmit={onSubmit} className="space-y-4">
             {!configured && (
@@ -222,12 +177,11 @@ export default function LoginPage() {
                 className="px-input mt-2"
               />
             </label>
-            <p className="border-l-4 border-gold pl-3 text-sm text-muted">
-              Shared test password (capital Q and T):{" "}
-              <span className="px-h select-all text-[0.6rem] text-ink" style={{ textTransform: "none" }}>
-                {TEST_PASSWORD}
-              </span>
-            </p>
+            {notice && (
+              <p role="status" className="border-4 border-ink bg-gold px-3 py-2">
+                {notice}
+              </p>
+            )}
             {error && (
               <p role="alert" className="border-4 border-ink bg-brand px-3 py-2 text-white">
                 {error}
@@ -240,11 +194,19 @@ export default function LoginPage() {
               {busy ? "Loading…" : "Log in"}
             </button>
           </form>
+
+          <div className="space-y-3 border-t-4 border-ink pt-5">
+            <p className="px-h text-[0.6rem] text-maroon">New here?</p>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Link href="/signup" className="px-btn px-btn-brand text-center">Sign up as donor</Link>
+              <Link href="/signup?as=organiser" className="px-btn px-btn-light text-center">Sign up as organiser</Link>
+            </div>
+          </div>
         </div>
       </section>
 
       <p className="px-h text-center text-[0.5rem] leading-relaxed text-black">
-        <span className="px-blink">Prototype</span> · dummy data only
+        <span className="px-blink">Prototype</span> · student project, don&apos;t enter health details
       </p>
     </div>
   );
