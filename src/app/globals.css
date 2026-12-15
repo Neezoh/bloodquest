@@ -7,8 +7,8 @@
   --color-ink: #3a0f14;
   --color-muted: #6b3a40;
   --color-gold: #f5c542;
-  --font-sans: var(--font-pixel-digits), var(--font-pixel-body);
-  --font-pixel: var(--font-pixel-digits), var(--font-pixel-head);
+  --font-sans: var(--font-pixel-digits-body), var(--font-pixel-body);
+  --font-pixel: var(--font-pixel-digits-head), var(--font-pixel-head);
 }
 
 body {
