@@ -28,7 +28,14 @@ export default function VisitTracker() {
     if (!configured || pathname.startsWith("/admin")) return;
     const id = visitorId();
     if (!id) return;
-    void createClient().rpc("record_visit", { p_visitor: id, p_path: pathname.slice(0, 120) });
+    // The request is only sent once something waits for the answer (calling rpc() alone sends nothing),
+    // so .then() is what actually records the visit. Errors are ignored: counting must never break a page.
+    createClient()
+      .rpc("record_visit", { p_visitor: id, p_path: pathname.slice(0, 120) })
+      .then(
+        () => undefined,
+        () => undefined,
+      );
   }, [pathname]);
   return null;
 }
