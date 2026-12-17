@@ -36,6 +36,7 @@ function SpotsBar({ label, taken, capacity }: { label: string; taken: number; ca
 export default function AdminPage() {
   const [data, setData] = useState<AdminOverview | null>(null);
   const [comments, setComments] = useState<AdminComment[]>([]);
+  const [openRequest, setOpenRequest] = useState<string | null>(null); // which application is expanded
   const [error, setError] = useState("");
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
@@ -165,25 +166,61 @@ export default function AdminPage() {
           <p className="px-card p-4 text-muted">No organiser requests yet.</p>
         ) : (
           <ul className="space-y-3">
-            {requests.map((r) => (
-              <li key={r.id} className="px-card flex flex-wrap items-center justify-between gap-3 p-4">
-                <div className="min-w-0">
-                  <p className="font-bold break-words">{r.organisation_name} <span className="text-muted">· {KIND_LABEL[r.organisation_kind]}</span></p>
-                  <p className="break-all text-sm text-muted">{r.email}</p>
-                  <p className="px-h mt-1 text-[0.5rem] text-maroon">{r.status}</p>
-                </div>
-                {r.status === "pending" && (
-                  <div className="flex gap-2">
-                    <button type="button" disabled={busy} className="px-btn px-btn-brand disabled:opacity-60" onClick={() => void run(() => supabase.rpc("admin_approve_request", { request_id: r.id }), `Approved ${r.organisation_name}.`)}>
-                      Approve
+            {requests.map((r) => {
+              const open = openRequest === r.id;
+              const when = (iso: string) => new Date(iso).toLocaleString("en-MY", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" });
+              const details: [string, React.ReactNode][] = [
+                ["Applicant", r.nickname ?? <span className="text-muted">Not given</span>],
+                ["Email", <a key="e" href={`mailto:${r.email}`} className="break-all underline underline-offset-2">{r.email}</a>],
+                ["Email confirmed", r.email_confirmed === undefined ? "Not available" : r.email_confirmed ? "Yes" : "No: they have not opened the confirmation link"],
+                ["Organisation", r.organisation_name],
+                ["Type", KIND_LABEL[r.organisation_kind]],
+                ["Applied", when(r.created_at)],
+                ["Status", r.status === "pending" ? "Waiting for a decision" : r.status === "approved" ? "Approved" : "Rejected"],
+                ...(r.decided_at ? ([["Decided", when(r.decided_at)]] as [string, React.ReactNode][]) : []),
+              ];
+              return (
+                <li key={r.id} className="px-card">
+                  <div className="flex flex-wrap items-center justify-between gap-3 p-4">
+                    <button
+                      type="button"
+                      aria-expanded={open}
+                      aria-controls={`application-${r.id}`}
+                      onClick={() => setOpenRequest(open ? null : r.id)}
+                      className="min-w-0 flex-1 text-left"
+                    >
+                      <span className="block font-bold break-words">{r.organisation_name} <span className="text-muted">· {KIND_LABEL[r.organisation_kind]}</span></span>
+                      <span className="block break-all text-sm text-muted">{r.email}</span>
+                      <span className="mt-1 flex flex-wrap items-center gap-3">
+                        <span className="px-h text-[0.5rem] text-maroon">{r.status}</span>
+                        <span className="px-h text-[0.5rem] underline underline-offset-2">{open ? "Hide application" : "View application"}</span>
+                      </span>
                     </button>
-                    <button type="button" disabled={busy} className="px-btn px-btn-light disabled:opacity-60" onClick={() => void run(() => supabase.rpc("admin_reject_request", { request_id: r.id }), `Rejected ${r.organisation_name}.`)}>
-                      Reject
-                    </button>
+                    {r.status === "pending" && (
+                      <div className="flex gap-2">
+                        <button type="button" disabled={busy} className="px-btn px-btn-brand disabled:opacity-60" onClick={() => void run(() => supabase.rpc("admin_approve_request", { request_id: r.id }), `Approved ${r.organisation_name}.`)}>
+                          Approve
+                        </button>
+                        <button type="button" disabled={busy} className="px-btn px-btn-light disabled:opacity-60" onClick={() => void run(() => supabase.rpc("admin_reject_request", { request_id: r.id }), `Rejected ${r.organisation_name}.`)}>
+                          Reject
+                        </button>
+                      </div>
+                    )}
                   </div>
-                )}
-              </li>
-            ))}
+                  {open && (
+                    <dl id={`application-${r.id}`} className="grid gap-px border-t-4 border-ink bg-ink sm:grid-cols-2">
+                      {details.map(([label, value]) => (
+                        <div key={label} className="bg-blush p-3">
+                          <dt className="px-h text-[0.5rem] text-muted">{label}</dt>
+                          <dd className="mt-1 break-words">{value}</dd>
+                        </div>
+                      ))}
+                      {details.length % 2 === 1 && <div aria-hidden className="hidden bg-blush sm:block" />}
+                    </dl>
+                  )}
+                </li>
+              );
+            })}
           </ul>
         )}
       </section>

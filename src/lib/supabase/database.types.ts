@@ -77,6 +77,10 @@ export type AdminOverview = {
     organisation_kind: "hospital" | "ngo" | "corporate" | "college";
     status: "pending" | "approved" | "rejected";
     created_at: string;
+    // added by supabase/migrations/0012_admin_request_details.sql (absent until it has been run)
+    nickname?: string | null;
+    email_confirmed?: boolean;
+    decided_at?: string | null;
   }[];
   announcement: { message: string; created_at: string } | null;
 };
