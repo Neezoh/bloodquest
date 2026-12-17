@@ -4,6 +4,7 @@
 // Only admins get data: every call below is re-checked in the database (supabase/migrations/0008_admin.sql).
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { heardFromLabel } from "@/lib/heard-from";
 import type { AdminComment, AdminOverview } from "@/lib/supabase/database.types";
 
 const KIND_LABEL: Record<string, string> = { hospital: "Hospital", ngo: "NGO", corporate: "Company", college: "College" };
@@ -158,6 +159,32 @@ export default function AdminPage() {
             <button type="submit" disabled={busy} className="px-btn px-btn-brand self-end disabled:opacity-60">Save limits</button>
           </form>
         </div>
+      </section>
+
+      <section aria-labelledby="sources-title" className="space-y-4">
+        <h2 id="sources-title" className="px-h text-xs">Where people heard about us</h2>
+        {!data.sources ? (
+          <p className="px-card p-4 text-muted">Not available yet: run the &quot;heard from&quot; SQL (0013) in Supabase.</p>
+        ) : data.sources.length === 0 ? (
+          <p className="px-card p-4 text-muted">No answers yet.</p>
+        ) : (
+          <div className="px-card space-y-4 p-4">
+            {(() => {
+              const top = Math.max(1, ...data.sources.map((s) => s.total));
+              return data.sources.map((s) => (
+                <div key={s.source}>
+                  <div className="flex items-baseline justify-between gap-2">
+                    <span className="px-h text-[0.55rem]">{heardFromLabel(s.source)}</span>
+                    <span className="text-sm text-muted">{s.total} {s.total === 1 ? "person" : "people"} · {s.donors} donor{s.donors === 1 ? "" : "s"}, {s.organisers} organiser{s.organisers === 1 ? "" : "s"}</span>
+                  </div>
+                  <div className="mt-2 h-4 border-4 border-ink bg-blush" role="img" aria-label={`${s.total} from ${heardFromLabel(s.source)}`}>
+                    <div className={`h-full ${s.source === "unanswered" ? "bg-muted" : "bg-brand"}`} style={{ width: `${(s.total / top) * 100}%` }} />
+                  </div>
+                </div>
+              ));
+            })()}
+          </div>
+        )}
       </section>
 
       <section aria-labelledby="requests-title" className="space-y-4">

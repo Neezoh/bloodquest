@@ -6,6 +6,7 @@ import PixelDrop from "@/components/PixelDrop";
 import AlertBell from "@/components/reminders/AlertBell";
 import AdminShell from "@/components/AdminShell";
 import LogoutButton from "@/components/LogoutButton";
+import HeardFromPrompt from "@/components/HeardFromPrompt";
 import OrganiserRequestNotice from "@/components/OrganiserRequestNotice";
 import PendingOrganiserShell from "@/components/PendingOrganiserShell";
 import { useOrganiserRequest } from "@/lib/use-organiser-request";
@@ -154,6 +155,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         )}
         <OrganiserRequestNotice />
+        <HeardFromPrompt role={role} />
         <main className="mx-auto max-w-5xl p-4 pb-32 md:p-8 lg:pt-4 lg:pb-8">{children}</main>
       </div>
 

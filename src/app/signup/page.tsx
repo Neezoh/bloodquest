@@ -7,7 +7,9 @@ import { useState } from "react";
 import Link from "next/link";
 import PixelDrop from "@/components/PixelDrop";
 import { createClient } from "@/lib/supabase/client";
+import HeardFromChoice from "@/components/HeardFromChoice";
 import SocialLinks from "@/components/SocialLinks";
+import type { HeardFrom } from "@/lib/heard-from";
 import { fetchSignupSpots, useSignupSpots } from "@/lib/use-signup-spots";
 import { useQueryParam } from "@/lib/use-query-param";
 
@@ -27,6 +29,7 @@ export default function SignupPage() {
   const startAs = useQueryParam("as");
   const [picked, setKind] = useState<Kind | null>(null);
   const kind: Kind = picked ?? (startAs === "organiser" ? "organiser" : "donor");
+  const [heard, setHeard] = useState<HeardFrom | "">("");
   const spots = useSignupSpots();
   const here = spots?.[kind];
   const full = Boolean(here?.full);
@@ -43,6 +46,7 @@ export default function SignupPage() {
     const password = String(form.get("password") ?? "");
     const confirm = String(form.get("confirm") ?? "");
     if (full) return setError(`All ${here?.capacity} ${kind} spots are taken.`);
+    if (!heard) return setError("Please tell us where you heard about BloodQuest.");
     if (password.length < 8) return setError("Use a password of at least 8 characters.");
     if (password !== confirm) return setError("The two passwords do not match.");
     if (kind === "organiser" && text("organisation").length < 2) return setError("Enter your organisation's name.");
@@ -56,6 +60,7 @@ export default function SignupPage() {
         data: {
           nickname: text("nickname"),
           role: kind,
+          heard_from: heard,
           ...(kind === "organiser" ? { organisation_name: text("organisation"), organisation_kind: text("orgKind") } : {}),
         },
       },
@@ -186,6 +191,10 @@ export default function SignupPage() {
               <span className="px-h text-[0.6rem]">Confirm password *</span>
               <input name="confirm" type="password" required minLength={8} autoComplete="new-password" className="px-input mt-2" />
             </label>
+            <div className="space-y-2">
+              <p className="px-h text-[0.6rem]">Where did you hear about BloodQuest? *</p>
+              <HeardFromChoice value={heard} onChange={setHeard} />
+            </div>
             <label className="flex min-h-11 items-start gap-3">
               <input type="checkbox" required className="mt-1 size-6 shrink-0 accent-brand" />
               <span className="text-sm">
