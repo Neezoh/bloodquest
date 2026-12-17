@@ -82,6 +82,8 @@ export type AdminOverview = {
     email_confirmed?: boolean;
     decided_at?: string | null;
   }[];
+  /** added by supabase/migrations/0013_heard_from.sql (absent until it has been run) */
+  sources?: { source: string; donors: number; organisers: number; total: number }[];
   announcement: { message: string; created_at: string } | null;
 };
 
@@ -118,9 +120,9 @@ export type Database = {
         Relationships: [];
       };
       profiles: {
-        Row: { id: string; nickname: string | null; blood_type: string | null; signup_role: "donor" | "organiser" | null; public_profile: boolean };
+        Row: { id: string; nickname: string | null; blood_type: string | null; signup_role: "donor" | "organiser" | null; public_profile: boolean; heard_from: string | null };
         Insert: { id: string; nickname?: string | null; blood_type?: string | null };
-        Update: { nickname?: string | null; blood_type?: string | null; public_profile?: boolean };
+        Update: { nickname?: string | null; blood_type?: string | null; public_profile?: boolean; heard_from?: string | null };
         Relationships: [];
       };
       // supabase/migrations/0006_donor_state.sql: each person's saved game state (own row only)
