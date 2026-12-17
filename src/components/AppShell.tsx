@@ -7,6 +7,8 @@ import AlertBell from "@/components/reminders/AlertBell";
 import AdminShell from "@/components/AdminShell";
 import LogoutButton from "@/components/LogoutButton";
 import OrganiserRequestNotice from "@/components/OrganiserRequestNotice";
+import PendingOrganiserShell from "@/components/PendingOrganiserShell";
+import { useOrganiserRequest } from "@/lib/use-organiser-request";
 import { SoundToggle } from "@/components/SoundEffects";
 import TabMascot from "@/components/TabMascot";
 import { useRole } from "@/lib/use-role";
@@ -68,6 +70,7 @@ function OrganiserBadge({ variant }: { variant: "pill" | "strip" }) {
 export default function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const role = useRole();
+  const organiserRequest = useOrganiserRequest(role);
   // /dashboard is organiser-only (the proxy enforces it), so show the organiser menu there straight away.
   const isOrganiser = role === "organiser" || (role === "loading" && pathname.startsWith("/dashboard"));
   const signedIn = role === "donor" || role === "organiser";
@@ -78,6 +81,11 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const activeTab = Math.max(0, menu.findIndex((t) => active(t.href)));
   // The admin area has its own frame, separate from the donor and organiser screens.
   if (pathname.startsWith("/admin")) return <AdminShell>{children}</AdminShell>;
+  // Someone who signed up as an organiser and is still waiting for approval gets a status screen,
+  // not the donor app.
+  if (organiserRequest.status === "pending" || organiserRequest.status === "rejected") {
+    return <PendingOrganiserShell request={organiserRequest} />;
+  }
   // The sign-in page is a full-screen title screen: no header, tab bar or side menu around it.
   if (pathname === "/login" || pathname === "/signup") {
     return (
