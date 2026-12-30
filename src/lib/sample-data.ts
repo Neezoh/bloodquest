@@ -1,6 +1,20 @@
 // Dummy data only. Never put real donor data in this repo.
 export type BloodType = "A+" | "A-" | "B+" | "B-" | "AB+" | "AB-" | "O+" | "O-";
 
+/** Extra details, only on drives an organiser has published (src/lib/drives.ts). */
+export type DriveDetails = {
+  startTime: string;
+  endTime: string;
+  address: string;
+  registrationDeadline: string;
+  /** Contact details are only sent to signed-in users. */
+  contactName: string | null;
+  contactEmail: string | null;
+  contactPhone: string | null;
+  description: string | null;
+  donorInformation: string | null;
+};
+
 export type DonationEvent = {
   id: string;
   title: string;
@@ -10,6 +24,7 @@ export type DonationEvent = {
   slots: number;
   registered: number;
   attended: number;
+  drive?: DriveDetails;
 };
 
 export const events: DonationEvent[] = [

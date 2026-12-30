@@ -9,7 +9,7 @@ import PixelDrop from "@/components/PixelDrop";
 import QuestCancellation from "@/components/QuestCancellation";
 import { addCalendarMonths } from "@/lib/event-dates";
 import { BLOOD_TYPES, saveBloodType, useDonor } from "@/lib/donor";
-import { events } from "@/lib/sample-data";
+import { isRegistrationClosed, useQuestEvents } from "@/lib/drives";
 import { acceptQuest, useQuestRegistration } from "@/lib/quest-registration";
 import {
   clearQuestOutcomes,
@@ -26,6 +26,7 @@ function formatDate(date: string) {
 
 export default function RegisterPage() {
   const { id } = useParams<{ id: string }>();
+  const { events, status } = useQuestEvents();
   const event = events.find((e) => e.id === id);
   const { today, activeEvent, isAccepted } = useQuestRegistration();
   const donor = useDonor();
@@ -41,7 +42,10 @@ export default function RegisterPage() {
     outcomeStorageError = error instanceof Error ? error.message : "Could not read organiser outcomes.";
   }
 
-  if (!event) return <p>Event not found.</p>;
+  // Wait for published drives before deciding: they also count toward the one-quest limit.
+  if (status === "loading") return <div className="px-card min-h-64 p-6" />;
+
+  if (!event) return <p>{status === "error" ? "Could not load this quest. Please refresh the page." : "Event not found."}</p>;
 
   if (outcomeStorageError)
     return (
@@ -103,6 +107,16 @@ export default function RegisterPage() {
     return (
       <div className="px-card space-y-4 p-6">
         <h1 className="px-h text-xs leading-relaxed md:text-sm">This quest has ended</h1>
+        <p>You can no longer register for {event.title}.</p>
+        <Link href={`/events/${event.id}`} className="px-btn px-btn-brand">View quest details</Link>
+        <Link href="/events" className="px-btn px-btn-light">Back to quest board</Link>
+      </div>
+    );
+
+  if (isRegistrationClosed(event, today))
+    return (
+      <div className="px-card space-y-4 p-6">
+        <h1 className="px-h text-xs leading-relaxed md:text-sm">Registration has closed</h1>
         <p>You can no longer register for {event.title}.</p>
         <Link href={`/events/${event.id}`} className="px-btn px-btn-brand">View quest details</Link>
         <Link href="/events" className="px-btn px-btn-light">Back to quest board</Link>

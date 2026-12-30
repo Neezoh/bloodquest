@@ -3,7 +3,7 @@
 // Quest board (from Wan's PR #19), reading accepted quests from the shared reminders store.
 import { useState } from "react";
 import EventCard from "@/components/EventCard";
-import type { DonationEvent } from "@/lib/sample-data";
+import { useQuestEvents } from "@/lib/drives";
 import { useQuestRegistration } from "@/lib/quest-registration";
 
 type QuestFilter = "all" | "upcoming" | "accepted" | "completed";
@@ -15,7 +15,8 @@ const filters: { id: QuestFilter; label: string }[] = [
   { id: "completed", label: "Completed" },
 ];
 
-export default function QuestBoard({ events }: { events: DonationEvent[] }) {
+export default function QuestBoard() {
+  const { events, status } = useQuestEvents();
   const { today, activeEvent, isAccepted } = useQuestRegistration();
   const [filter, setFilter] = useState<QuestFilter>("all");
 
@@ -35,6 +36,12 @@ export default function QuestBoard({ events }: { events: DonationEvent[] }) {
         <p className="px-h text-[0.55rem] text-brand">Donation missions</p>
         <h1 className="px-h mt-2 text-sm md:text-lg">Quest board</h1>
       </header>
+
+      {status === "error" && (
+        <p className="border-4 border-ink bg-blush p-4 text-maroon" role="alert">
+          Could not load the latest blood drives. Please refresh the page.
+        </p>
+      )}
 
       <dl className="grid grid-cols-3 gap-2 sm:gap-4">
         <div className="px-card min-w-0 space-y-2 bg-white p-2 sm:p-4">
