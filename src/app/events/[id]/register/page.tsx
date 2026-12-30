@@ -9,7 +9,7 @@ import PixelDrop from "@/components/PixelDrop";
 import QuestCancellation from "@/components/QuestCancellation";
 import { addCalendarMonths } from "@/lib/event-dates";
 import { BLOOD_TYPES, saveBloodType, useDonor } from "@/lib/donor";
-import { isRegistrationClosed, useQuestEvents } from "@/lib/drives";
+import { isRegistrationClosed, joinDrive, useQuestEvents } from "@/lib/drives";
 import { acceptQuest, useQuestRegistration } from "@/lib/quest-registration";
 import {
   clearQuestOutcomes,
@@ -34,6 +34,8 @@ export default function RegisterPage() {
   const accountReady = donor.status === "ready";
   const outcomeSnapshot = useSyncExternalStore(subscribeToQuestOutcomes, getQuestOutcomesSnapshot, getServerQuestOutcomesSnapshot);
   const [cancelMessage, setCancelMessage] = useState("");
+  const [joinError, setJoinError] = useState("");
+  const [joining, setJoining] = useState(false);
   let outcomes: Record<string, QuestOutcome> = {};
   let outcomeStorageError = "";
   try {
@@ -77,10 +79,16 @@ export default function RegisterPage() {
       <div className="px-card space-y-5 p-6 text-center">
         <div className="flex justify-center"><PixelDrop size={64} /></div>
         <h1 className="px-h text-sm md:text-base">Quest accepted!</h1>
-        <p className="text-muted">We&apos;ll remind you before {event.title}.</p>
-        <p className="text-sm text-muted">
-          Your quest status is saved on this browser only. Don&apos;t enter real personal details; this prototype does not send registrations to organisers.
-        </p>
+        {event.drive ? (
+          <p className="text-muted">You are signed up for {event.title}. {event.organiser} can now see your sign-up.</p>
+        ) : (
+          <>
+            <p className="text-muted">We&apos;ll remind you before {event.title}.</p>
+            <p className="text-sm text-muted">
+              Your quest status is saved on this browser only. Don&apos;t enter real personal details; this prototype does not send registrations to organisers.
+            </p>
+          </>
+        )}
         {cancelMessage && <p className="bg-gold p-3" role="status">{cancelMessage}</p>}
         {event.date >= today && (
           <QuestCancellation
@@ -123,6 +131,28 @@ export default function RegisterPage() {
       </div>
     );
 
+  if (event.slots <= event.registered)
+    return (
+      <div className="px-card space-y-4 p-6">
+        <h1 className="px-h text-xs leading-relaxed md:text-sm">This quest is full</h1>
+        <p>There are no places left for {event.title}.</p>
+        <Link href="/events" className="px-btn px-btn-brand">Back to quest board</Link>
+      </div>
+    );
+
+  // An organiser's drive needs an account, so the sign-up can reach the organiser.
+  if (event.drive && donor.status !== "ready") {
+    if (donor.status === "loading") return <div className="px-card min-h-64 p-6" />;
+    return (
+      <div className="px-card space-y-4 p-6">
+        <h1 className="px-h text-xs leading-relaxed md:text-sm">Sign in to join</h1>
+        <p>You need a BloodQuest account to sign up for {event.title}.</p>
+        <Link href="/login" className="px-btn px-btn-brand">Sign in</Link>
+        <Link href={`/events/${event.id}`} className="px-btn px-btn-light">View quest details</Link>
+      </div>
+    );
+  }
+
   if (cooldownApplies)
     return (
       <div className="px-card space-y-4 p-6">
@@ -148,28 +178,41 @@ export default function RegisterPage() {
       <form
         // Remounts once the account has loaded, so the fields below fill in with the person's own details.
         key={donor.userId ?? donor.status}
-        onSubmit={(submitEvent) => {
+        onSubmit={async (submitEvent) => {
           submitEvent.preventDefault();
-          const chosen = new FormData(submitEvent.currentTarget).get("bloodType");
+          const form = new FormData(submitEvent.currentTarget);
+          const chosen = form.get("bloodType");
           // If their profile has no blood type yet, keep the one they picked here.
           if (accountReady && !donor.bloodType && typeof chosen === "string" && chosen !== "Not sure") {
             void saveBloodType(chosen as (typeof BLOOD_TYPES)[number]);
           }
-          acceptQuest(event.id);
+          if (!event.drive) return acceptQuest(event.id);
+          setJoinError("");
+          setJoining(true);
+          try {
+            const bloodType = typeof chosen === "string" && chosen !== "Not sure" ? chosen : null;
+            await joinDrive(event.id, String(form.get("heroName") ?? ""), bloodType);
+          } catch (caught) {
+            setJoinError(caught instanceof Error ? caught.message : "Could not sign you up. Please try again.");
+          } finally {
+            setJoining(false);
+          }
         }}
         className="px-card space-y-5 p-6"
       >
         <p className="px-h text-[0.55rem] text-brand">Quest registration</p>
         <h1 className="px-h text-xs leading-relaxed md:text-sm">Join: {event.title}</h1>
         <p className="border-l-4 border-gold pl-3 text-muted">
-          Prototype only: your quest status is saved on this browser. Registration details are not sent to organisers. Do not enter real personal data.
+          {event.drive
+            ? `Your hero name and blood type are sent to ${event.organiser} so they know who is coming. A nickname is fine.`
+            : "Prototype only: your quest status is saved on this browser. Registration details are not sent to organisers. Do not enter real personal data."}
         </p>
         <p className="text-sm text-muted">
           A 3-month interval is used here as a general whole-blood donation reminder. This does not confirm eligibility; donation-centre staff make the final decision.
         </p>
         <label className="block">
           <span className="px-h text-[0.6rem]">Hero name</span>
-          <input name="heroName" required defaultValue={accountReady ? donor.name : ""} className="px-input mt-2" />
+          <input name="heroName" required maxLength={40} defaultValue={accountReady ? donor.name : ""} className="px-input mt-2" />
           {accountReady && <span className="mt-1 block text-sm text-muted">Filled in from your account.</span>}
         </label>
         <label className="block">
@@ -187,9 +230,12 @@ export default function RegisterPage() {
         </label>
         <label className="flex min-h-11 items-center gap-3">
           <input type="checkbox" required className="size-6 accent-brand" />
-          <span>Remind me about this event</span>
+          <span>{event.drive ? "Share these details with the organiser" : "Remind me about this event"}</span>
         </label>
-        <button className="px-btn px-btn-brand w-full md:w-auto">Accept quest</button>
+        {joinError && <p className="border-4 border-ink bg-blush p-3 text-maroon" role="alert">{joinError}</p>}
+        <button disabled={joining} className="px-btn px-btn-brand w-full disabled:opacity-50 md:w-auto">
+          {joining ? "Signing up..." : "Accept quest"}
+        </button>
       </form>
     </div>
   );

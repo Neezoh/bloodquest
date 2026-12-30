@@ -15,7 +15,7 @@ function formatEventDate(date: string) {
 }
 
 export default async function AttendancePage() {
-  const { rows: events, live, status } = await loadAttendance();
+  const { rows: events, live, status, drives, signupsFailed } = await loadAttendance();
   const recordedEvents = events.filter((event) => event.attended > 0);
   const totals = sumRows(events);
   const recordedTotals = sumRows(recordedEvents);
@@ -127,7 +127,7 @@ export default async function AttendancePage() {
         <div className="px-card hidden overflow-x-auto md:block">
           <table className="w-full text-left">
             <caption className="sr-only">
-              Registrations and recorded attendance for each sample event
+              Registrations and recorded attendance for each event
             </caption>
             <thead className="px-h bg-ink text-[0.55rem] text-white">
               <tr>
@@ -164,6 +164,41 @@ export default async function AttendancePage() {
           </table>
         </div>
       </section>
+
+      {signupsFailed && (
+        <p className="border-4 border-ink bg-blush p-4 text-maroon" role="alert">
+          Could not load your drive sign-ups. Please refresh the page.
+        </p>
+      )}
+
+      {drives.length > 0 && (
+        <section className="space-y-4" aria-labelledby="signups-title">
+          <h2 id="signups-title" className="px-h text-xs md:text-sm">Drive sign-ups</h2>
+          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+            {drives.map((drive) => (
+              <article key={drive.id} className="px-card space-y-3 p-4">
+                <div>
+                  <h3 className="font-bold">{drive.title}</h3>
+                  <p className="mt-1 text-sm text-muted">
+                    {formatEventDate(drive.date)} · {drive.people.length} of {drive.slots} signed up
+                  </p>
+                </div>
+                {drive.people.length === 0 ? (
+                  <p className="border-t-4 border-blush pt-3 text-sm text-muted">No sign-ups yet.</p>
+                ) : (
+                  <ol className="list-decimal space-y-1 border-t-4 border-blush pt-3 pl-5">
+                    {drive.people.map((person, index) => (
+                      <li key={index} className="break-words">
+                        {person.name} <span className="text-muted">· {person.bloodType ?? "Blood type not given"}</span>
+                      </li>
+                    ))}
+                  </ol>
+                )}
+              </article>
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* From Wan's PR #19: the organiser records how the sample donor's quest turned out; the donor sees it on the quest page. */}
       <section className="space-y-4" aria-labelledby="outcomes-title">

@@ -14,6 +14,7 @@ export default function EventCard({ event }: { event: DonationEvent }) {
   const ended = event.date < getTodayInMalaysia();
   const completed = ended && accepted;
   const closed = !accepted && isRegistrationClosed(event, getTodayInMalaysia());
+  const full = !accepted && left <= 0;
   const capacity = Math.min(100, Math.round((event.registered / event.slots) * 100));
 
   return (
@@ -25,8 +26,8 @@ export default function EventCard({ event }: { event: DonationEvent }) {
         <span className="px-h text-[0.6rem] text-brand">{date}</span>
         <span className="flex flex-wrap justify-end gap-2">
           <AcceptedBadge questId={event.id} />
-          <span className={`px-h border-2 border-ink px-2 py-1 text-[0.45rem] ${ended || closed ? "bg-blush" : "bg-gold"}`}>
-            {completed ? "Completed" : ended ? "Ended" : closed ? "Closed" : "Available"}
+          <span className={`px-h border-2 border-ink px-2 py-1 text-[0.45rem] ${ended || closed || full ? "bg-blush" : "bg-gold"}`}>
+            {completed ? "Completed" : ended ? "Ended" : closed ? "Closed" : full ? "Full" : "Available"}
           </span>
         </span>
       </div>
