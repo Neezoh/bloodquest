@@ -175,7 +175,17 @@ export type Database = {
         Returns: (Omit<MobileBloodDrive, "created_by" | "created_at" | "contact_name" | "contact_email"> & {
           contact_name: string | null;
           contact_email: string | null;
+          // added by supabase/migrations/0015_drive_signups.sql (absent until it has been run)
+          registered?: number;
+          joined?: boolean;
         })[];
+      };
+      // supabase/migrations/0015_drive_signups.sql
+      join_drive: { Args: { p_drive_id: string; p_hero_name: string; p_blood_type: string | null }; Returns: undefined };
+      leave_drive: { Args: { p_drive_id: string }; Returns: undefined };
+      organiser_drive_signups: {
+        Args: Record<PropertyKey, never>;
+        Returns: { drive_id: string; hero_name: string; blood_type: string | null; signed_up_at: string }[];
       };
       // supabase/migrations/0008_admin.sql
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean };

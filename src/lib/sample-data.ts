@@ -13,6 +13,8 @@ export type DriveDetails = {
   contactPhone: string | null;
   description: string | null;
   donorInformation: string | null;
+  /** Whether the signed-in donor has signed up. */
+  joined: boolean;
 };
 
 export type DonationEvent = {

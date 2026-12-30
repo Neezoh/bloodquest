@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { createClient } from "@/lib/supabase/client";
@@ -78,6 +79,8 @@ export default function CreateEventPage() {
   );
   const [createdDrives, setCreatedDrives] = useState<MobileBloodDrive[]>([]);
   const [loadError, setLoadError] = useState("");
+  /** Sign-ups per drive id; null until known. */
+  const [signups, setSignups] = useState<Record<string, number> | null>(null);
   const [error, setError] = useState("");
   const [saveError, setSaveError] = useState("");
   const [success, setSuccess] = useState("");
@@ -137,6 +140,13 @@ export default function CreateEventPage() {
         if (active) {
           setCreatedDrives(data);
           setLoadError("");
+        }
+
+        const { data: people, error: signupError } = await supabase.rpc("organiser_drive_signups");
+        if (active && !signupError && people) {
+          const counts: Record<string, number> = {};
+          for (const p of people) counts[p.drive_id] = (counts[p.drive_id] ?? 0) + 1;
+          setSignups(counts);
         }
       } catch (caught) {
         if (active) {
@@ -570,6 +580,15 @@ export default function CreateEventPage() {
                     <dt className="px-h text-[0.5rem] text-muted">Appointments and registration</dt>
                     <dd>{drive.slots} slots · Register by {formatDate(drive.registration_deadline)}</dd>
                   </div>
+                  {signups && (
+                    <div>
+                      <dt className="px-h text-[0.5rem] text-muted">Sign-ups</dt>
+                      <dd>
+                        {signups[drive.id] ?? 0} of {drive.slots} ·{" "}
+                        <Link href="/dashboard/attendance" className="underline">See names</Link>
+                      </dd>
+                    </div>
+                  )}
                   <div>
                     <dt className="px-h text-[0.5rem] text-muted">Event contact</dt>
                     <dd>{drive.contact_name} · {drive.contact_email}{drive.contact_phone ? ` · ${drive.contact_phone}` : ""}</dd>

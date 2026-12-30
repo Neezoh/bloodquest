@@ -16,10 +16,12 @@ export default function QuestCancellation({ questId, onCancelled }: { questId: s
   const [reason, setReason] = useState("");
   const [details, setDetails] = useState("");
   const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
 
-  function confirmCancellation() {
+  async function confirmCancellation() {
+    setBusy(true);
     try {
-      cancelQuest(questId);
+      await cancelQuest(questId);
       setError("");
       setStep("closed");
       setReason("");
@@ -27,6 +29,8 @@ export default function QuestCancellation({ questId, onCancelled }: { questId: s
       onCancelled();
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Could not cancel this quest.");
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -49,7 +53,7 @@ export default function QuestCancellation({ questId, onCancelled }: { questId: s
             setStep("confirm");
           }}
         >
-          <p className="text-sm text-muted">Your answers are not saved or sent in this prototype.</p>
+          <p className="text-sm text-muted">Your reason is not saved or sent in this prototype.</p>
           <fieldset className="space-y-2">
             <legend className="px-h text-[0.55rem]">Why are you cancelling? (Choose one)</legend>
             {cancellationReasons.map((cancellationReason) => (
@@ -90,8 +94,8 @@ export default function QuestCancellation({ questId, onCancelled }: { questId: s
           <p>You selected: <strong>{reason}</strong>.</p>
           <p>Are you sure you want to cancel this quest? Your place will be released.</p>
           <div className="flex flex-col justify-center gap-3 sm:flex-row">
-            <button type="button" className="px-btn px-btn-brand" onClick={confirmCancellation}>
-              Yes, cancel quest
+            <button type="button" className="px-btn px-btn-brand disabled:opacity-50" disabled={busy} onClick={() => void confirmCancellation()}>
+              {busy ? "Cancelling..." : "Yes, cancel quest"}
             </button>
             <button type="button" className="px-btn px-btn-light" onClick={() => setStep("closed")}>
               Keep quest
