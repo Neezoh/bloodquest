@@ -3,6 +3,7 @@
 import Link from "next/link";
 import type { DonationEvent } from "@/lib/sample-data";
 import { AcceptedBadge, useAccepted } from "@/components/QuestAccepted";
+import { isRegistrationClosed } from "@/lib/drives";
 import { getTodayInMalaysia } from "@/lib/event-dates";
 
 export default function EventCard({ event }: { event: DonationEvent }) {
@@ -12,6 +13,7 @@ export default function EventCard({ event }: { event: DonationEvent }) {
   // A quest that has passed is only "Completed" for someone who joined it; for everyone else it simply ended.
   const ended = event.date < getTodayInMalaysia();
   const completed = ended && accepted;
+  const closed = !accepted && isRegistrationClosed(event, getTodayInMalaysia());
   const capacity = Math.min(100, Math.round((event.registered / event.slots) * 100));
 
   return (
@@ -23,8 +25,8 @@ export default function EventCard({ event }: { event: DonationEvent }) {
         <span className="px-h text-[0.6rem] text-brand">{date}</span>
         <span className="flex flex-wrap justify-end gap-2">
           <AcceptedBadge questId={event.id} />
-          <span className={`px-h border-2 border-ink px-2 py-1 text-[0.45rem] ${ended ? "bg-blush" : "bg-gold"}`}>
-            {completed ? "Completed" : ended ? "Ended" : "Available"}
+          <span className={`px-h border-2 border-ink px-2 py-1 text-[0.45rem] ${ended || closed ? "bg-blush" : "bg-gold"}`}>
+            {completed ? "Completed" : ended ? "Ended" : closed ? "Closed" : "Available"}
           </span>
         </span>
       </div>

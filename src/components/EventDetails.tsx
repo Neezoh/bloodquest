@@ -5,6 +5,7 @@
 import Link from "next/link";
 import { useState, useSyncExternalStore } from "react";
 import QuestCancellation from "@/components/QuestCancellation";
+import { isRegistrationClosed } from "@/lib/drives";
 import type { DonationEvent } from "@/lib/sample-data";
 import { useQuestRegistration } from "@/lib/quest-registration";
 import {
@@ -21,6 +22,8 @@ export default function EventDetails({ event }: { event: DonationEvent }) {
   const outcomeSnapshot = useSyncExternalStore(subscribeToQuestOutcomes, getQuestOutcomesSnapshot, getServerQuestOutcomesSnapshot);
   const [cancelMessage, setCancelMessage] = useState("");
   const isUpcoming = event.date >= today;
+  const closed = isRegistrationClosed(event, today);
+  const { drive } = event;
   let outcomes: Record<string, QuestOutcome> = {};
   let outcomeError = "";
   try {
@@ -43,8 +46,8 @@ export default function EventDetails({ event }: { event: DonationEvent }) {
           <p className="px-h text-[0.6rem] text-brand">{date}</p>
           <span className="flex flex-wrap gap-2">
             {isRegistered && <span className="px-h border-2 border-ink bg-brand px-2 py-1 text-[0.45rem] text-white">Quest accepted</span>}
-            <span className={`px-h border-2 border-ink px-2 py-1 text-[0.45rem] ${isUpcoming ? "bg-gold" : "bg-blush"}`}>
-              {isUpcoming ? "Quest available" : "Quest ended"}
+            <span className={`px-h border-2 border-ink px-2 py-1 text-[0.45rem] ${isUpcoming && !closed ? "bg-gold" : "bg-blush"}`}>
+              {!isUpcoming ? "Quest ended" : closed ? "Registration closed" : "Quest available"}
             </span>
           </span>
         </div>
@@ -86,6 +89,42 @@ export default function EventDetails({ event }: { event: DonationEvent }) {
             <dt className="px-h text-[0.5rem] text-muted">Available places</dt>
             <dd className="mt-1">{left}</dd>
           </div>
+          {drive && (
+            <>
+              <div>
+                <dt className="px-h text-[0.5rem] text-muted">Time</dt>
+                <dd className="mt-1">{drive.startTime} to {drive.endTime}</dd>
+              </div>
+              <div>
+                <dt className="px-h text-[0.5rem] text-muted">Register by</dt>
+                <dd className="mt-1">{new Date(`${drive.registrationDeadline}T00:00:00`).toLocaleDateString("en-MY", { day: "numeric", month: "long", year: "numeric" })}</dd>
+              </div>
+              <div className="sm:col-span-2">
+                <dt className="px-h text-[0.5rem] text-muted">Address</dt>
+                <dd className="mt-1 whitespace-pre-wrap break-words">{drive.address}</dd>
+              </div>
+              {drive.description && (
+                <div className="sm:col-span-2">
+                  <dt className="px-h text-[0.5rem] text-muted">About this drive</dt>
+                  <dd className="mt-1 whitespace-pre-wrap break-words">{drive.description}</dd>
+                </div>
+              )}
+              {drive.donorInformation && (
+                <div className="sm:col-span-2">
+                  <dt className="px-h text-[0.5rem] text-muted">Donor information</dt>
+                  <dd className="mt-1 whitespace-pre-wrap break-words">{drive.donorInformation}</dd>
+                </div>
+              )}
+              {drive.contactEmail && (
+                <div className="sm:col-span-2">
+                  <dt className="px-h text-[0.5rem] text-muted">Event contact</dt>
+                  <dd className="mt-1 break-words">
+                    {[drive.contactName, drive.contactEmail, drive.contactPhone].filter(Boolean).join(" · ")}
+                  </dd>
+                </div>
+              )}
+            </>
+          )}
         </dl>
       </section>
 
@@ -93,6 +132,7 @@ export default function EventDetails({ event }: { event: DonationEvent }) {
         <section className="px-card space-y-4 bg-blush p-5" aria-labelledby="registration-status-title">
           <h2 id="registration-status-title" className="px-h text-[0.6rem]">Your registered quest</h2>
           <p>You are registered for this event. Please arrive at {event.location} on {date}.</p>
+          {!drive && (
           <div className="border-4 border-ink bg-white p-4" role="status" aria-live="polite">
             <p className="px-h text-[0.5rem] text-muted">Organiser outcome</p>
             {!isUpcoming && outcome && (
@@ -109,6 +149,7 @@ export default function EventDetails({ event }: { event: DonationEvent }) {
             </p>
             {outcomeError && <p className="mt-2 text-sm text-maroon" role="alert">{outcomeError}</p>}
           </div>
+          )}
           {isUpcoming && (
             <QuestCancellation
               questId={event.id}
@@ -119,17 +160,18 @@ export default function EventDetails({ event }: { event: DonationEvent }) {
       )}
 
       {cancelMessage && <p className="px-card bg-gold p-4" role="status">{cancelMessage}</p>}
-      {!isRegistered && isUpcoming && otherActiveEvent && (
+      {!isRegistered && isUpcoming && !closed && otherActiveEvent && (
         <section className="px-card space-y-3 bg-blush p-4" role="alert">
           <h2 className="px-h text-[0.55rem]">You have registered to another quest</h2>
           <p>Focus on {otherActiveEvent.title} first. You can only have one upcoming quest at a time.</p>
           <Link href={`/events/${otherActiveEvent.id}`} className="px-btn px-btn-brand">View your registered quest</Link>
         </section>
       )}
-      {!isRegistered && isUpcoming && !otherActiveEvent && (
+      {!isRegistered && isUpcoming && !closed && !otherActiveEvent && (
         <Link href={`/events/${event.id}/register`} className="px-btn px-btn-brand">Accept quest</Link>
       )}
       {!isUpcoming && !isRegistered && <p className="px-card p-4 text-muted" role="status">This quest has ended.</p>}
+      {!isRegistered && isUpcoming && closed && <p className="px-card p-4 text-muted" role="status">Registration for this quest has closed.</p>}
       <Link href="/events" className="px-btn px-btn-light">Back to quest board</Link>
     </div>
   );

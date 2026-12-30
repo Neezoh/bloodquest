@@ -169,6 +169,14 @@ export type Database = {
       };
     };
     Functions: {
+      // supabase/migrations/0014_published_drives.sql (contact columns are null when signed out)
+      published_drives: {
+        Args: Record<PropertyKey, never>;
+        Returns: (Omit<MobileBloodDrive, "created_by" | "created_at" | "contact_name" | "contact_email"> & {
+          contact_name: string | null;
+          contact_email: string | null;
+        })[];
+      };
       // supabase/migrations/0008_admin.sql
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean };
       record_visit: { Args: { p_visitor: string; p_path: string }; Returns: undefined };
